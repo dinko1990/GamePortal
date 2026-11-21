@@ -55,7 +55,7 @@ h1{margin:14px 0 0;font-size:clamp(34px,10vw,48px);letter-spacing:-.04em;text-al
 </div>
 <script src="../arcade.js"></script>
 <script>
-const MP_VER='1.0',GAME='five-in-a-row',$=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MP_VER='1.1',GAME='five-in-a-row',$=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cv=$('#cv'),ctx=cv.getContext('2d');
 let G=null,cam={x:0,y:0,s:38},W=0,H=0,dpr=1,ch=null,nick='You',wins=0,played=0,dirty=true,pending=null,hover=null,leaveT=null,botT=null,ptrs=new Map(),moved=false,start0=null,lastDist=null;
 const get=(x,y)=>G&&G.stones.get(x+','+y)||0;
@@ -83,6 +83,7 @@ function botMove(){
  place(pick[0],pick[1],me);
 }
 /* ---------- screens ---------- */
+function rmsg(t,bad){const e=$('#rm');e.textContent=t;e.style.color=bad?'#ef4444':'var(--ok)'}
 function show(id){['home','room'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#game').classList.toggle('hidden',id!=='game')}
 function begin(o){
  clearTimeout(botT);G=Object.assign({stones:new Map(),moves:[],over:false,line:null},o);G.turn=G.first;cam={x:0,y:0,s:Math.min(44,Math.max(30,Math.min(innerWidth,innerHeight)/11))};pending=null;
@@ -175,10 +176,15 @@ function room(c){
  });
  ch.on('presence',{event:'sync'},()=>{const ps=players();
   if(ps.length>2&&!G){$('#rm').textContent='That room is full.';ch.unsubscribe();ch=null;return}
-  if(ps.length===2){const o=ps.find(p=>p.uid!==uid);if(o&&o.v!==MP_VER){$('#rm').textContent='⚠ One of you has an older version. Both press Ctrl+Shift+R, then rejoin.';return}clearTimeout(leaveT);
+  if(ps.length===2){const o=ps.find(p=>p.uid!==uid);if(o&&o.v!==MP_VER){$('#rm').textContent='⚠ One of you has an older version. Both press Ctrl+Shift+R, then rejoin.';return}clearTimeout(leaveT);if(!G)rmsg('✓ Friend joined! Starting…');
    if(host&&!G){ch.send({type:'broadcast',event:'m',payload:{t:'start',first:1,host:nick}});begin({mode:'friend',ch:1,host:1,me:1,first:1,n1:nick,n2:o.nick,opp:o.nick})}}});
  ch.on('presence',{event:'leave'},()=>{if(G&&G.ch&&!G.over){clearTimeout(leaveT);leaveT=setTimeout(()=>{if(players().length<2&&G&&!G.over){G.over=true;G.winner=G.me;G.forfeit=1;hud();finish(G.me)}},20000)}});
- ch.subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({nick,uid,v:MP_VER})});
+ rmsg('Connecting…');
+ const slow=setTimeout(()=>{if(!G)rmsg('Still connecting… check your internet. If this stays, Realtime may be off in Supabase.',true)},9000);
+ ch.subscribe(async st=>{
+  if(st==='SUBSCRIBED'){await ch.track({nick,uid,v:MP_VER});clearTimeout(slow);rmsg(host?'✓ Connected. Waiting for your friend…':'✓ Connected. Waiting for the host to start…')}
+  else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(slow);if(!G)rmsg('⚠ Could not connect to the game server ('+st+'). Check your internet, and that Realtime is enabled in Supabase.',true)}
+ });
 }
 const q=new URLSearchParams(location.search).get('room');if(q)addEventListener('load',()=>{const t=setInterval(()=>{if(window.Arcade&&Arcade.user&&Arcade.sb){clearInterval(t);names().then(()=>room(q.toUpperCase().slice(0,6)))}},400);setTimeout(()=>clearInterval(t),15000)});
 /* ---------- theme ---------- */
