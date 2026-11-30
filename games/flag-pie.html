@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flag Pie — Guess the Flag</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('bs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--bg:#fbf7ee;--card:#fffdf8;--ink:#2a2620;--mute:#7a7364;--line:#ece4d2;--logic:#3b5bff;--logic2:#e9edfb;--color:#ff5a3c;--color2:#fdebdd;--ok:#13a36b;--bad:#e5384f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12111d;--card:#1c1b2c;--ink:#f1f0fa;--mute:#9a98b5;--line:#2e2c46;--logic:#7b93ff;--logic2:#252a55;--color:#ff8366;--color2:#4a2a25;--ok:#32d296;--bad:#ff6b80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12111d;--card:#1c1b2c;--ink:#f1f0fa;--mute:#9a98b5;--line:#2e2c46;--logic:#7b93ff;--logic2:#252a55;--color:#ff8366;--color2:#4a2a25;--ok:#32d296;--bad:#ff6b80;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center}
+main{width:min(100%,540px);padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+a,button{font:inherit}
+button{cursor:pointer;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:11px 14px;font-weight:800}
+button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{font-size:14px;font-weight:700;color:var(--logic);text-decoration:none}
+.theme-btn{border-radius:99px;padding:7px 12px;font-size:13px}
+
+/* Hero */
+.hero{text-align:center;padding:2px 0}
+.hero h1{font-size:clamp(40px,11vw,58px);letter-spacing:-.05em;line-height:1;margin:6px 0 4px}
+.hero h1 span{color:var(--color)}
+.subtitle{color:var(--mute);margin:0;font-size:14px;line-height:1.5}
+
+/* Panel */
+.panel{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 16px}
+
+/* Setup */
+.setup{display:grid;gap:14px;text-align:center}
+.setup h2{margin:0;font-size:22px}
+.setup p{margin:0;color:var(--mute);line-height:1.5;font-size:14px}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.diffs button{font-size:13px;border-radius:12px;padding:10px 4px}
+.diffs .chosen{background:var(--logic2);border-color:var(--logic);color:var(--logic)}
+.primary{background:var(--logic);color:#fff;border-color:var(--logic);font-size:17px;width:100%}
+
+/* Pie stage */
+.pie-stage{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.round-label{font-size:12px;text-transform:uppercase;color:var(--mute);font-weight:800;letter-spacing:.06em}
+#pie-canvas{border-radius:50%;border:3px solid var(--line);display:block;width:220px;height:220px}
+.hint-line{font-size:13px;color:var(--mute);min-height:18px}
+.hint-line b{color:var(--ink)}
+
+/* Guesses HUD */
+.guess-hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.guess-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.guess-dot.used-ok{background:var(--ok);border-color:var(--ok)}
+.guess-dot.used-bad{background:var(--bad);border-color:var(--bad)}
+
+/* Input row */
+.input-row{display:flex;gap:8px;position:relative}
+.input-row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:var(--card);color:var(--ink);outline:none}
+.input-row input:focus{border-color:var(--logic)}
+.input-row button{white-space:nowrap;padding:11px 18px;border-radius:14px;background:var(--logic);color:#fff;border-color:var(--logic);font-size:15px}
+
+/* Autocomplete dropdown */
+.autocomplete{position:absolute;top:calc(100% + 4px);left:0;right:60px;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;z-index:10;box-shadow:0 8px 24px #0002}
+.autocomplete li{list-style:none;padding:10px 14px;cursor:pointer;font-size:15px;font-weight:700}
+.autocomplete li:hover,.autocomplete li.active{background:var(--logic2);color:var(--logic)}
+.autocomplete li b{color:var(--logic)}
+
+/* Feedback */
+.feedback{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.feedback.good{color:var(--ok)}
+.feedback.bad{color:var(--bad)}
+
+/* Score HUD */
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.stat{text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 4px}
+.stat small{display:block;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.stat strong{font-size:clamp(16px,5vw,23px);font-variant-numeric:tabular-nums}
+
+/* Skip */
+.skip-row{text-align:center}
+.skip-btn{font-size:13px;padding:7px 16px;border-radius:99px;color:var(--mute);border-color:var(--line);background:transparent}
+
+/* End */
+.end{text-align:center;display:grid;gap:12px}
+.end h2{font-size:34px;margin:0}
+.end .big{font-size:56px;font-weight:800;color:var(--logic)}
+.end p{margin:0;color:var(--mute)}
+.missed{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.missed span{background:var(--logic2);color:var(--logic);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
+
+/* Colours below label */
+.colors-below{font-size:12px;color:var(--mute);text-align:center}
+
+.foot{font-size:12px;text-align:center;color:var(--mute);line-height:1.5}
+.hidden{display:none!important}
+
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:translateX(0)}}
+.shake{animation:shake .3s ease}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main>
+
+<div class="top">
+  <a class="back" href="../">← Portal</a>
+  <button id="theme-btn" class="theme-btn" type="button">Theme</button>
+</div>
+
+<header class="hero">
+  <h1>Flag <span>Pie</span></h1>
+  <p class="subtitle">Each pie shows the real colour split of a country's flag.<br>Name the country before your guesses run out.</p>
+</header>
+
+<!-- Setup -->
+<section id="setup" class="panel setup">
+  <h2>Choose difficulty</h2>
+  <p>Easy = big, well-known countries · Hard = all 196.</p>
+  <div class="diffs" id="diffs">
+    <button data-diff="easy" class="chosen">🌍 Easy</button>
+    <button data-diff="medium">🌐 Medium</button>
+    <button data-diff="hard">🗺️ Hard</button>
+  </div>
+  <div>Best score: <b id="setup-best">0</b></div>
+  <button class="primary" id="play-btn">Start playing →</button>
+</section>
+
+<!-- Game -->
+<section id="game" class="hidden">
+  <div class="hud">
+    <div class="stat"><small>Score</small><strong id="score">0</strong></div>
+    <div class="stat"><small>Round</small><strong id="round-hud">1 / 10</strong></div>
+    <div class="stat"><small>Streak</small><strong id="streak-hud">0</strong></div>
+  </div>
+
+  <div class="panel pie-stage">
+    <div class="round-label" id="round-label">Flag 1 of 10</div>
+    <canvas id="pie-canvas" width="440" height="440"></canvas>
+    <div class="colors-below" id="colors-below"></div>
+    <div class="hint-line" id="hint-line"></div>
+    <div class="guess-hud" id="guess-dots"></div>
+  </div>
+
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+
+  <div style="position:relative">
+    <div class="input-row" id="input-row">
+      <input id="guess-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a country name…" aria-label="Country name">
+      <button id="guess-btn" type="button">Guess</button>
+    </div>
+    <ul class="autocomplete hidden" id="autocomplete" role="listbox"></ul>
+  </div>
+
+  <div class="skip-row">
+    <button class="skip-btn" id="skip-btn" type="button">Skip this flag →</button>
+  </div>
+</section>
+
+<!-- End -->
+<section id="finish" class="panel end hidden">
+  <h2>Game over!</h2>
+  <div class="big" id="final-score">0</div>
+  <p id="finish-text"></p>
+  <p id="best-text"></p>
+  <div class="missed" id="missed"></div>
+  <button class="primary" id="retry-btn">Play again →</button>
+  <button id="change-btn" style="width:100%">Change difficulty</button>
+</section>
+
+<footer class="foot">Colour extraction from your local flag SVGs · Scores saved on this device.</footer>
+
+</main>
+<script>
+// ── Country data ───────────────────────────────────────────────────────────
+const COUNTRIES = {
+  'af':'Afghanistan','al':'Albania','dz':'Algeria','ad':'Andorra','ao':'Angola',
+  'ag':'Antigua and Barbuda','ar':'Argentina','am':'Armenia','au':'Australia',
+  'at':'Austria','az':'Azerbaijan','bs':'Bahamas','bh':'Bahrain','bd':'Bangladesh',
+  'bb':'Barbados','by':'Belarus','be':'Belgium','bz':'Belize','bj':'Benin',
+  'bt':'Bhutan','bo':'Bolivia','ba':'Bosnia and Herzegovina','bw':'Botswana',
+  'br':'Brazil','bn':'Brunei','bg':'Bulgaria','bf':'Burkina Faso','bi':'Burundi',
+  'cv':'Cabo Verde','kh':'Cambodia','cm':'Cameroon','ca':'Canada',
+  'cf':'Central African Republic','td':'Chad','cl':'Chile','cn':'China',
+  'co':'Colombia','km':'Comoros','cg':'Congo (Republic)','cd':'DR Congo',
+  'cr':'Costa Rica','hr':'Croatia','cu':'Cuba','cy':'Cyprus','cz':'Czechia',
+  'dk':'Denmark','dj':'Djibouti','dm':'Dominica','do':'Dominican Republic',
+  'ec':'Ecuador','eg':'Egypt','sv':'El Salvador','gq':'Equatorial Guinea',
+  'er':'Eritrea','ee':'Estonia','sz':'Eswatini','et':'Ethiopia','fj':'Fiji',
+  'fi':'Finland','fr':'France','ga':'Gabon','gm':'Gambia','ge':'Georgia',
+  'de':'Germany','gh':'Ghana','gr':'Greece','gd':'Grenada','gt':'Guatemala',
+  'gn':'Guinea','gw':'Guinea-Bissau','gy':'Guyana','ht':'Haiti','hn':'Honduras',
+  'hu':'Hungary','is':'Iceland','in':'India','id':'Indonesia','ir':'Iran',
+  'iq':'Iraq','ie':'Ireland','il':'Israel','it':'Italy','ci':'Ivory Coast',
+  'jm':'Jamaica','jp':'Japan','jo':'Jordan','kz':'Kazakhstan','ke':'Kenya',
+  'ki':'Kiribati','xk':'Kosovo','kw':'Kuwait','kg':'Kyrgyzstan','la':'Laos',
+  'lv':'Latvia','lb':'Lebanon','ls':'Lesotho','lr':'Liberia','ly':'Libya',
+  'li':'Liechtenstein','lt':'Lithuania','lu':'Luxembourg','mg':'Madagascar',
+  'mw':'Malawi','my':'Malaysia','mv':'Maldives','ml':'Mali','mt':'Malta',
+  'mh':'Marshall Islands','mr':'Mauritania','mu':'Mauritius','mx':'Mexico',
+  'fm':'Micronesia','md':'Moldova','mc':'Monaco','mn':'Mongolia','me':'Montenegro',
+  'ma':'Morocco','mz':'Mozambique','mm':'Myanmar','na':'Namibia','nr':'Nauru',
+  'np':'Nepal','nl':'Netherlands','nz':'New Zealand','ni':'Nicaragua','ne':'Niger',
+  'ng':'Nigeria','kp':'North Korea','mk':'North Macedonia','no':'Norway',
+  'om':'Oman','pk':'Pakistan','pw':'Palau','pa':'Panama','pg':'Papua New Guinea',
+  'py':'Paraguay','pe':'Peru','ph':'Philippines','pl':'Poland','pt':'Portugal',
+  'qa':'Qatar','ro':'Romania','ru':'Russia','rw':'Rwanda',
+  'kn':'Saint Kitts and Nevis','lc':'Saint Lucia',
+  'vc':'Saint Vincent and the Grenadines','ws':'Samoa','sm':'San Marino',
+  'st':'Sao Tome and Principe','sa':'Saudi Arabia','sn':'Senegal','rs':'Serbia',
+  'sc':'Seychelles','sl':'Sierra Leone','sg':'Singapore','sk':'Slovakia',
+  'si':'Slovenia','sb':'Solomon Islands','so':'Somalia','za':'South Africa',
+  'kr':'South Korea','ss':'South Sudan','es':'Spain','lk':'Sri Lanka',
+  'sd':'Sudan','sr':'Suriname','se':'Sweden','ch':'Switzerland','sy':'Syria',
+  'tw':'Taiwan','tj':'Tajikistan','tz':'Tanzania','th':'Thailand',
+  'tl':'Timor-Leste','tg':'Togo','to':'Tonga','tt':'Trinidad and Tobago',
+  'tn':'Tunisia','tr':'Turkey','tm':'Turkmenistan','tv':'Tuvalu','ug':'Uganda',
+  'ua':'Ukraine','ae':'United Arab Emirates','gb':'United Kingdom',
+  'us':'United States','uy':'Uruguay','uz':'Uzbekistan','vu':'Vanuatu',
+  'va':'Vatican City','ve':'Venezuela','vn':'Vietnam','ye':'Yemen',
+  'zm':'Zambia','zw':'Zimbabwe'
+};
+
+const ORDER = "India|China|United States|Indonesia|Pakistan|Nigeria|Brazil|Bangladesh|Russia|Ethiopia|Mexico|Japan|Egypt|Philippines|DR Congo|Vietnam|Iran|Turkey|Germany|Thailand|United Kingdom|Tanzania|France|South Africa|Italy|Kenya|Myanmar|Colombia|South Korea|Sudan|Uganda|Spain|Algeria|Iraq|Argentina|Afghanistan|Yemen|Canada|Poland|Morocco|Angola|Ukraine|Uzbekistan|Malaysia|Mozambique|Ghana|Peru|Saudi Arabia|Madagascar|Ivory Coast|Nepal|Cameroon|Venezuela|Niger|Australia|North Korea|Syria|Mali|Burkina Faso|Sri Lanka|Malawi|Zambia|Kazakhstan|Chad|Chile|Romania|Somalia|Senegal|Guatemala|Netherlands|Ecuador|Cambodia|Zimbabwe|Guinea|Benin|Rwanda|Burundi|Tunisia|Bolivia|Belgium|Haiti|Cuba|South Sudan|Dominican Republic|Czechia|Greece|Portugal|Jordan|Azerbaijan|Sweden|Honduras|United Arab Emirates|Hungary|Tajikistan|Belarus|Austria|Papua New Guinea|Serbia|Israel|Switzerland|Taiwan|Togo|Sierra Leone|Laos|Paraguay|Bulgaria|Libya|Lebanon|Nicaragua|Kyrgyzstan|El Salvador|Turkmenistan|Singapore|Denmark|Finland|Congo (Republic)|Slovakia|Norway|Oman|Costa Rica|Liberia|Ireland|Central African Republic|New Zealand|Mauritania|Panama|Kuwait|Croatia|Moldova|Georgia|Eritrea|Uruguay|Mongolia|Bosnia and Herzegovina|Armenia|Jamaica|Albania|Qatar|Lithuania|Namibia|Gambia|Botswana|Gabon|Lesotho|North Macedonia|Slovenia|Guinea-Bissau|Latvia|Bahrain|Kosovo|Equatorial Guinea|Trinidad and Tobago|Estonia|Timor-Leste|Mauritius|Cyprus|Eswatini|Djibouti|Fiji|Comoros|Guyana|Bhutan|Solomon Islands|Montenegro|Luxembourg|Suriname|Cabo Verde|Malta|Brunei|Belize|Bahamas|Maldives|Iceland|Vanuatu|Barbados|Sao Tome and Principe|Samoa|Saint Lucia|Kiribati|Grenada|Micronesia|Tonga|Seychelles|Saint Vincent and the Grenadines|Antigua and Barbuda|Andorra|Dominica|Marshall Islands|Saint Kitts and Nevis|Liechtenstein|Monaco|San Marino|Palau|Tuvalu|Nauru|Vatican City".split('|');
+
+const nameToCode = {};
+for (const [code, name] of Object.entries(COUNTRIES)) nameToCode[name] = code;
+
+const allNames = ORDER.filter(n => nameToCode[n]);
+const easyNames   = allNames.slice(0, 65);
+const mediumNames = allNames.slice(0, 130);
+// hard = all
+
+const FLAG_BASE = 'geo-rush-data/flags/';
+const ALL_NAMES_LIST = Object.values(COUNTRIES).sort();
+const MAX_GUESSES = 5;
+const ROUNDS = 10;
+
+// ── State ──────────────────────────────────────────────────────────────────
+let diff = 'easy';
+let score, streak, maxStreak, roundIdx, missedList;
+let currentCode, currentName, guessesLeft, guessedWrong;
+let pieColors = []; // [{r,g,b,pct,hex}]
+
+// ── DOM ───────────────────────────────────────────────────────────────────
+const $ = s => document.querySelector(s);
+const setupEl = $('#setup'), gameEl = $('#game'), finishEl = $('#finish');
+const scoreEl = $('#score'), roundHud = $('#round-hud'), streakHudEl = $('#streak-hud');
+const roundLabel = $('#round-label');
+const feedbackEl = $('#feedback');
+const hintLine = $('#hint-line');
+const colorsBelow = $('#colors-below');
+const guessDots = $('#guess-dots');
+const guessInput = $('#guess-input');
+const guessBtn = $('#guess-btn');
+const skipBtn = $('#skip-btn');
+const acList = $('#autocomplete');
+const pieCanvas = $('#pie-canvas');
+const ctx = pieCanvas.getContext('2d');
+
+// ── Theme ─────────────────────────────────────────────────────────────────
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#theme-btn').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+  try { localStorage.setItem('bs-theme', t); } catch(e) {}
+}
+let _saved = null;
+try { _saved = localStorage.getItem('bs-theme'); } catch(e) {}
+setTheme(_saved || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+$('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// ── Difficulty ────────────────────────────────────────────────────────────
+$('#diffs').addEventListener('click', e => {
+  const btn = e.target.closest('[data-diff]');
+  if (!btn) return;
+  diff = btn.dataset.diff;
+  document.querySelectorAll('#diffs button').forEach(b => b.classList.toggle('chosen', b === btn));
+  updateBestDisplay();
+});
+
+function poolForDiff() {
+  if (diff === 'easy') return easyNames;
+  if (diff === 'medium') return mediumNames;
+  return allNames;
+}
+
+function bestKey(d) { return 'fp2-best-' + d; }
+function getBest(d) { try { return +localStorage.getItem(bestKey(d)) || 0; } catch(e) { return 0; } }
+function saveBest(d, v) { try { localStorage.setItem(bestKey(d), v); } catch(e) {} }
+function updateBestDisplay() { $('#setup-best').textContent = getBest(diff); }
+updateBestDisplay();
+
+// ── Sections ──────────────────────────────────────────────────────────────
+function showSection(which) {
+  setupEl.classList.toggle('hidden', which !== 'setup');
+  gameEl.classList.toggle('hidden', which !== 'game');
+  finishEl.classList.toggle('hidden', which !== 'finish');
+}
+
+$('#play-btn').onclick = startGame;
+$('#retry-btn').onclick = startGame;
+$('#change-btn').onclick = () => { showSection('setup'); updateBestDisplay(); };
+
+// ── Game flow ─────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let roundQueue = [];
+
+function startGame() {
+  score = 0; streak = 0; maxStreak = 0; roundIdx = 0; missedList = [];
+  roundQueue = shuffle(poolForDiff()).slice(0, ROUNDS);
+  updateHUD();
+  showSection('game');
+  nextRound();
+}
+
+function nextRound() {
+  if (roundIdx >= ROUNDS) { endGame(); return; }
+  currentName = roundQueue[roundIdx];
+  currentCode = nameToCode[currentName];
+  guessesLeft = MAX_GUESSES;
+  guessedWrong = [];
+  roundIdx++;
+
+  roundLabel.textContent = `Flag ${roundIdx} of ${ROUNDS}`;
+  roundHud.textContent = `${roundIdx} / ${ROUNDS}`;
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  hintLine.textContent = '';
+  colorsBelow.textContent = '';
+  guessInput.value = '';
+  guessInput.disabled = false;
+  guessBtn.disabled = false;
+  skipBtn.disabled = false;
+  hideAC();
+  renderDots();
+  updateHUD();
+
+  loadAndDrawPie(currentCode);
+}
+
+// ── Colour extraction ─────────────────────────────────────────────────────
+// Draw SVG flag onto offscreen canvas, sample pixels, cluster colours, draw pie.
+const OFF_SIZE = 160;
+const offCanvas = document.createElement('canvas');
+offCanvas.width = OFF_SIZE; offCanvas.height = OFF_SIZE;
+const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function colorDist(a, b) {
+  return Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2);
+}
+
+function kMeansColors(pixels, k, iters = 12) {
+  // pixels: [[r,g,b], ...]
+  if (pixels.length === 0) return [];
+  // Init centroids by picking spread-out pixels
+  const centroids = [pixels[Math.floor(Math.random() * pixels.length)]];
+  while (centroids.length < k) {
+    // pick pixel farthest from existing centroids
+    let best = null, bestD = -1;
+    const sample = pixels.length > 1000 ? pixels.filter((_, i) => i % Math.floor(pixels.length / 500) === 0) : pixels;
+    for (const p of sample) {
+      const d = Math.min(...centroids.map(c => colorDist(p, c)));
+      if (d > bestD) { bestD = d; best = p; }
+    }
+    if (best) centroids.push(best);
+    else break;
+  }
+
+  let clusters = Array.from({ length: k }, () => []);
+  for (let iter = 0; iter < iters; iter++) {
+    clusters = Array.from({ length: centroids.length }, () => []);
+    for (const p of pixels) {
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < centroids.length; i++) {
+        const d = colorDist(p, centroids[i]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      clusters[best].push(p);
+    }
+    for (let i = 0; i < centroids.length; i++) {
+      if (clusters[i].length === 0) continue;
+      const avg = [0, 0, 0];
+      for (const p of clusters[i]) { avg[0] += p[0]; avg[1] += p[1]; avg[2] += p[2]; }
+      centroids[i] = avg.map(v => Math.round(v / clusters[i].length));
+    }
+  }
+
+  // Build result: merge very similar centroids
+  const result = [];
+  for (let i = 0; i < centroids.length; i++) {
+    if (clusters[i].length === 0) continue;
+    const hex = rgbToHex(...centroids[i]);
+    // Check if too similar to existing
+    const dup = result.find(r => colorDist(centroids[i], r.rgb) < 30);
+    if (dup) {
+      dup.count += clusters[i].length;
+    } else {
+      result.push({ rgb: centroids[i], hex, count: clusters[i].length });
+    }
+  }
+  return result;
+}
+
+function loadAndDrawPie(code) {
+  ctx.clearRect(0, 0, 440, 440);
+  // Loading indicator
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Loading…', 220, 220);
+
+  // Fetch SVG as text → Blob URL → avoids canvas taint on file:// and cross-origin
+  fetch(FLAG_BASE + code + '.svg')
+    .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
+    .then(svgText => {
+      // Stamp a fixed viewBox-aware size so rasterisation is consistent
+      const blob = new Blob([svgText], { type: 'image/svg+xml' });
+      const url  = URL.createObjectURL(blob);
+      const img  = new Image();
+      img.onload = () => {
+        offCtx.clearRect(0, 0, OFF_SIZE, OFF_SIZE);
+        offCtx.fillStyle = '#ffffff';
+        offCtx.fillRect(0, 0, OFF_SIZE, OFF_SIZE);
+        offCtx.drawImage(img, 0, 0, OFF_SIZE, OFF_SIZE);
+        URL.revokeObjectURL(url);
+
+        let data;
+        try {
+          data = offCtx.getImageData(0, 0, OFF_SIZE, OFF_SIZE).data;
+        } catch(e) {
+          drawErrorPie(); return;
+        }
+
+        const pixels = [];
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i+3] < 128) continue;
+          pixels.push([data[i], data[i+1], data[i+2]]);
+        }
+        if (pixels.length === 0) { drawErrorPie(); return; }
+
+        const clusters = kMeansColors(pixels, 8, 15);
+        const total = clusters.reduce((s, c) => s + c.count, 0);
+        let sorted = clusters
+          .map(c => ({ ...c, pct: c.count / total }))
+          .filter(c => c.pct >= 0.01)
+          .sort((a, b) => b.pct - a.pct);
+        const sumPct = sorted.reduce((s, c) => s + c.pct, 0);
+        sorted = sorted.map(c => ({ ...c, pct: c.pct / sumPct }));
+
+        pieColors = sorted;
+        drawPie(pieColors);
+        renderColorsBelow(pieColors);
+        updateHintLine();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); drawErrorPie(); };
+      img.src = url;
+    })
+    .catch(drawErrorPie);
+}
+
+function drawPie(colors) {
+  const cx = 220, cy = 220, r = 210;
+  ctx.clearRect(0, 0, 440, 440);
+
+  if (colors.length === 0) { drawErrorPie(); return; }
+
+  let startAngle = -Math.PI / 2;
+  for (const c of colors) {
+    const sliceAngle = c.pct * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, startAngle + sliceAngle);
+    ctx.closePath();
+    ctx.fillStyle = c.hex;
+    ctx.fill();
+    // thin separator
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    startAngle += sliceAngle;
+  }
+
+  // Centre circle (donut hole) for style
+  ctx.beginPath();
+  ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#fff';
+  ctx.fill();
+}
+
+function drawErrorPie() {
+  ctx.clearRect(0, 0, 440, 440);
+  ctx.beginPath();
+  ctx.arc(220, 220, 210, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#ccc';
+  ctx.fill();
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Flag unavailable', 220, 220);
+}
+
+function renderColorsBelow(colors) {
+  const tiny = colors.filter(c => c.pct < 0.01);
+  if (tiny.length === 0) {
+    colorsBelow.textContent = 'Colours below 1%: None';
+  } else {
+    colorsBelow.textContent = `Colours below 1%: ${tiny.map(c => c.hex).join(', ')}`;
+  }
+}
+
+// ── Hint line ─────────────────────────────────────────────────────────────
+function updateHintLine() {
+  const usedGuesses = MAX_GUESSES - guessesLeft;
+  if (usedGuesses === 0) {
+    hintLine.innerHTML = '<b>Take your first guess.</b>';
+  } else if (guessesLeft > 0) {
+    hintLine.innerHTML = `Guesses left: <b>${guessesLeft}</b>`;
+  } else {
+    hintLine.innerHTML = `The answer was <b>${currentName}</b>`;
+  }
+}
+
+// ── Dots ──────────────────────────────────────────────────────────────────
+function renderDots() {
+  guessDots.innerHTML = '';
+  for (let i = 0; i < MAX_GUESSES; i++) {
+    const d = document.createElement('div');
+    d.className = 'guess-dot';
+    const usedIdx = MAX_GUESSES - guessesLeft;
+    if (i < guessedWrong.length) {
+      d.classList.add('used-bad');
+      d.title = guessedWrong[i];
+    } else if (i === guessedWrong.length && guessesLeft < MAX_GUESSES) {
+      // current empty
+    }
+    guessDots.appendChild(d);
+  }
+}
+
+// ── Autocomplete ──────────────────────────────────────────────────────────
+let acActive = -1;
+
+guessInput.addEventListener('input', () => {
+  const q = guessInput.value.trim().toLowerCase();
+  if (q.length < 1) { hideAC(); return; }
+  const matches = ALL_NAMES_LIST.filter(n => n.toLowerCase().startsWith(q)).slice(0, 8);
+  if (matches.length === 0) { hideAC(); return; }
+
+  acList.innerHTML = '';
+  acActive = -1;
+  matches.forEach((name, i) => {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+    // Bold the matching prefix
+    const esc = name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const matchLen = q.length;
+    li.innerHTML = `<b>${esc.slice(0, matchLen)}</b>${esc.slice(matchLen)}`;
+    li.addEventListener('mousedown', e => {
+      e.preventDefault();
+      guessInput.value = name;
+      hideAC();
+      submitGuess();
+    });
+    acList.appendChild(li);
+  });
+  acList.classList.remove('hidden');
+});
+
+guessInput.addEventListener('keydown', e => {
+  const items = acList.querySelectorAll('li');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    acActive = Math.min(acActive + 1, items.length - 1);
+    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
+    if (items[acActive]) guessInput.value = items[acActive].textContent;
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    acActive = Math.max(acActive - 1, -1);
+    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    hideAC();
+    submitGuess();
+  } else if (e.key === 'Escape') {
+    hideAC();
+  }
+});
+
+guessInput.addEventListener('blur', () => { setTimeout(hideAC, 150); });
+
+function hideAC() { acList.classList.add('hidden'); acList.innerHTML = ''; acActive = -1; }
+
+guessBtn.onclick = () => { hideAC(); submitGuess(); };
+
+// ── Submit guess ──────────────────────────────────────────────────────────
+function submitGuess() {
+  const raw = guessInput.value.trim();
+  if (!raw) return;
+  const guess = raw;
+
+  // Fuzzy: case-insensitive match
+  const matched = ALL_NAMES_LIST.find(n => n.toLowerCase() === guess.toLowerCase());
+  if (!matched) {
+    feedbackEl.textContent = `"${guess}" isn't a country name — try the autocomplete.`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+    return;
+  }
+
+  if (guessedWrong.includes(matched)) {
+    feedbackEl.textContent = `You already guessed ${matched}.`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+    guessInput.value = '';
+    return;
+  }
+
+  if (matched === currentName) {
+    // Correct!
+    const pts = Math.max(10, 20 * guessesLeft); // 100 for first guess, 20 for last
+    score += pts;
+    streak++;
+    if (streak > maxStreak) maxStreak = streak;
+    feedbackEl.textContent = `✓ Correct! +${pts} pts`;
+    feedbackEl.className = 'feedback good';
+    hintLine.innerHTML = `<b style="color:var(--ok)">${currentName} 🎉</b>`;
+    lockInput();
+    updateHUD();
+    renderDots();
+    // Fill dot green
+    const dots = guessDots.querySelectorAll('.guess-dot');
+    const idx = MAX_GUESSES - guessesLeft;
+    if (dots[idx]) { dots[idx].classList.add('used-ok'); }
+    setTimeout(nextRound, 1600);
+  } else {
+    // Wrong
+    guessedWrong.push(matched);
+    guessesLeft--;
+    feedbackEl.textContent = `✗ Not ${matched}`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+
+    // Fill dot red
+    const dots = guessDots.querySelectorAll('.guess-dot');
+    const idx = guessedWrong.length - 1;
+    if (dots[idx]) { dots[idx].classList.add('used-bad'); dots[idx].title = matched; }
+
+    if (guessesLeft === 0) {
+      // Out of guesses
+      feedbackEl.textContent = `✗ Out of guesses! It was ${currentName}.`;
+      hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
+      missedList.push(currentName);
+      streak = 0;
+      lockInput();
+      updateHUD();
+      setTimeout(nextRound, 2200);
+    } else {
+      updateHintLine();
+      updateHUD();
+    }
+    guessInput.value = '';
+    guessInput.focus();
+  }
+}
+
+function shakeInput() {
+  const row = $('#input-row');
+  row.classList.remove('shake');
+  void row.offsetWidth;
+  row.classList.add('shake');
+}
+
+function lockInput() {
+  guessInput.disabled = true;
+  guessBtn.disabled = true;
+  skipBtn.disabled = true;
+}
+
+// ── Skip ──────────────────────────────────────────────────────────────────
+skipBtn.onclick = () => {
+  feedbackEl.textContent = `Skipped — it was ${currentName}.`;
+  feedbackEl.className = 'feedback bad';
+  hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
+  missedList.push(currentName);
+  streak = 0;
+  lockInput();
+  updateHUD();
+  setTimeout(nextRound, 1800);
+};
+
+// ── HUD ───────────────────────────────────────────────────────────────────
+function updateHUD() {
+  scoreEl.textContent = score;
+  streakHudEl.textContent = streak;
+}
+
+// ── End game ──────────────────────────────────────────────────────────────
+function endGame() {
+  const best = getBest(diff);
+  const isNew = score > best;
+  if (isNew) saveBest(diff, score);
+  $('#final-score').textContent = score;
+  $('#finish-text').textContent = `Best streak: ${maxStreak} 🔥`;
+  $('#best-text').textContent = isNew ? `🏆 New best for ${diff}!` : `Best: ${best}`;
+  const missedEl = $('#missed');
+  missedEl.innerHTML = missedList.length
+    ? missedList.map(n => `<span>${n}</span>`).join('')
+    : '<span style="color:var(--ok)">No misses — perfect round! 🎉</span>';
+  showSection('finish');
+  updateBestDisplay();
+}
+</script>
+</body></html>
