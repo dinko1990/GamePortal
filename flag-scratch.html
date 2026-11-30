@@ -20,7 +20,9 @@ button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
 /* Top */
 .top{display:flex;align-items:center;justify-content:space-between}
 .back{font-size:14px;font-weight:700;color:var(--logic);text-decoration:none}
-.theme-btn{border-radius:99px;padding:6px 12px;font-size:13px}
+.theme-btn{border-radius:99px;padding:6px 10px;font-size:12px}
+#practice-btn{background:var(--gold);border-color:var(--gold);color:#1a1200}
+#daily-btn{background:var(--logic2);border-color:var(--logic2);color:var(--logic)}
 .date-label{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;text-align:center}
 
 /* Scratch card */
@@ -100,7 +102,11 @@ button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
 
 <div class="top">
   <a class="back" href="../">← Portal</a>
-  <button id="theme-btn" class="theme-btn">Theme</button>
+  <div style="display:flex;gap:6px;align-items:center">
+    <button id="daily-btn" class="theme-btn">Daily</button>
+    <button id="practice-btn" class="theme-btn">Practice</button>
+    <button id="theme-btn" class="theme-btn">Theme</button>
+  </div>
 </div>
 <div class="date-label" id="date-label"></div>
 
@@ -152,7 +158,8 @@ button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
 <details class="how">
   <summary>▾ How to play</summary>
   <ul>
-    <li>Everyone gets the same hidden flag each day.</li>
+    <li>Daily Challenge: everyone gets the same hidden flag each day, and you get one scored attempt.</li>
+    <li>Practice: play unlimited random flags without changing your daily score or streak.</li>
     <li>Press and drag on the card to scratch. Each scratch is short, and each one is a little wider than the last.</li>
     <li>You start with 1,000 points. Each scratch costs 50 and each wrong guess costs 100. Hit 0 and it's over.</li>
     <li>Highest score tops the leaderboard.</li>
@@ -230,8 +237,9 @@ function dateHash(str) {
   return Math.abs(h);
 }
 const TODAY = todayStr();
-const DAILY_CODE = ALL_CODES[dateHash(TODAY) % ALL_CODES.length];
-const DAILY_NAME = COUNTRIES[DAILY_CODE];
+let DAILY_CODE = ALL_CODES[dateHash(TODAY) % ALL_CODES.length];
+let DAILY_NAME = COUNTRIES[DAILY_CODE];
+let isPractice = false;
 
 // ── Storage keys ───────────────────────────────────────────────────────────
 const SK = {
@@ -293,6 +301,9 @@ function setTheme(t) {
 let _st = null; try { _st = localStorage.getItem('bs-theme'); } catch(e) {}
 setTheme(_st || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
 $('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+$('#practice-btn').onclick = startPractice;
+$('#daily-btn').onclick = startDaily;
 
 // ── Date label ────────────────────────────────────────────────────────────
 $('#date-label').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();
@@ -521,8 +532,10 @@ function submitGuess() {
     feedbackEl.textContent = `✓ ${DAILY_NAME}! You got it!`;
     feedbackEl.className = 'feedback good';
     lockInput();
-    updateStreak();
-    saveResult(true);
+    if (!isPractice) {
+      updateStreak();
+      saveResult(true);
+    }
     setTimeout(showResult, 1200);
   } else {
     wrongGuesses.push(matched);
@@ -547,8 +560,10 @@ function triggerGameOver() {
   feedbackEl.textContent = `Out of points — it was ${DAILY_NAME}.`;
   feedbackEl.className = 'feedback bad';
   lockInput();
-  resetStreak();
-  saveResult(false);
+  if (!isPractice) {
+    resetStreak();
+    saveResult(false);
+  }
   setTimeout(showResult, 1800);
 }
 
@@ -560,8 +575,10 @@ givUpBtn.onclick = () => {
   feedbackEl.textContent = `It was ${DAILY_NAME}.`;
   feedbackEl.className = 'feedback bad';
   lockInput();
-  resetStreak();
-  saveResult(false);
+  if (!isPractice) {
+    resetStreak();
+    saveResult(false);
+  }
   setTimeout(showResult, 1400);
 };
 
@@ -616,6 +633,7 @@ function resetStreak() {
 // ── Show result ───────────────────────────────────────────────────────────
 function showResult() {
   gameArea.classList.add('hidden');
+  doneArea.classList.add('hidden');
   resultArea.classList.remove('hidden');
   const st = load(SK.streak) || { count: 0 };
   const best = load(SK.best) || score;
@@ -624,20 +642,23 @@ function showResult() {
   let msg = score >= 800 ? 'Incredible — barely scratched it!'
            : score >= 500 ? 'Well done!'
            : score > 0   ? 'Got there in the end!'
-           : gaveUp       ? 'Better luck tomorrow!'
+           : gaveUp       ? 'Better luck next time!'
            : 'Ran out of points!';
 
   resultArea.innerHTML = `
     <h2>${emoji} ${solved ? 'Solved!' : 'Game over'}</h2>
     <div class="big">${score}</div>
     <p>${msg}</p>
-    <p><b>${DAILY_NAME}</b> · ${TODAY}</p>
-    ${st.count>0 ? `<div class="streak-badge">🔥 ${st.count}-day streak</div>` : ''}
-    <p style="font-size:13px;color:var(--mute)">Scratches: ${scratchCount} · Wrong guesses: ${wrongCount} · Best ever: ${best}</p>
+    <p><b>${DAILY_NAME}</b> · ${isPractice ? 'Practice round' : TODAY}</p>
+    ${!isPractice && st.count>0 ? `<div class="streak-badge">🔥 ${st.count}-day streak</div>` : ''}
+    <p style="font-size:13px;color:var(--mute)">Scratches: ${scratchCount} · Wrong guesses: ${wrongCount}${isPractice ? '' : ` · Best ever: ${best}`}</p>
     <button class="share-btn" id="share-btn">📋 Copy result</button>
-    <button class="primary" onclick="location.reload()" style="background:var(--logic);color:#fff;border-color:var(--logic);width:100%">See today's flag →</button>
+    <button id="replay-btn" style="background:var(--logic);color:#fff;border-color:var(--logic);width:100%">
+      ${isPractice ? 'Play another practice round ↻' : 'Try practice mode ↗'}
+    </button>
   `;
   $('#share-btn').onclick = shareResult;
+  $('#replay-btn').onclick = startPractice;
   resultArea.style.animation = 'pop .3s ease';
 }
 
@@ -646,7 +667,7 @@ function shareResult() {
   const bars = Math.round(score/100);
   const progBar = '█'.repeat(bars) + '░'.repeat(10-bars);
   const text = [
-    `🏳 Flag Scratch — ${TODAY}`,
+    `🏳 Flag Scratch — ${isPractice ? 'Practice' : TODAY}`,
     `${solved?'✅':'❌'} ${DAILY_NAME}`,
     `Score: ${score}/1000  ${progBar}`,
     `Scratches: ${scratchCount}  Wrong: ${wrongCount}`,
@@ -663,6 +684,70 @@ function shareResult() {
   }
 }
 
+// ── Game modes ─────────────────────────────────────────────────────────────
+function resetRound() {
+  score = START_SCORE;
+  scratchCount = 0;
+  wrongCount = 0;
+  wrongGuesses = [];
+  solved = false;
+  gaveUp = false;
+  scratchWidth = 28;
+  isScratching = false;
+  lastPos = null;
+
+  scoreNum.textContent = score;
+  updateStats();
+  progFill.style.width = '0%';
+  promptEl.textContent = 'Press and drag on the card to scratch.';
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  guessInput.value = '';
+  guessInput.disabled = false;
+  guessBtn.disabled = false;
+  givUpBtn.classList.remove('hidden');
+  wrongsEl.innerHTML = '';
+  wrongsEl.classList.add('hidden');
+  scratchHint.style.opacity = '1';
+  hideAC();
+
+  gameArea.classList.remove('hidden');
+  doneArea.classList.add('hidden');
+  resultArea.classList.add('hidden');
+
+  resizeCanvases();
+  loadFlagImage(DAILY_CODE);
+}
+
+function startPractice() {
+  isPractice = true;
+  const previousCode = DAILY_CODE;
+  let nextCode = previousCode;
+  if (ALL_CODES.length > 1) {
+    while (nextCode === previousCode) {
+      nextCode = ALL_CODES[Math.floor(Math.random() * ALL_CODES.length)];
+    }
+  }
+  DAILY_CODE = nextCode;
+  DAILY_NAME = COUNTRIES[DAILY_CODE];
+  $('#date-label').textContent = 'PRACTICE MODE · ' + new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long'}).toUpperCase();
+  resetRound();
+}
+
+function startDaily() {
+  isPractice = false;
+  DAILY_CODE = ALL_CODES[dateHash(TODAY) % ALL_CODES.length];
+  DAILY_NAME = COUNTRIES[DAILY_CODE];
+  $('#date-label').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+
+  const prev = load(SK.result);
+  if (prev) {
+    showAlreadyDone(prev);
+    return;
+  }
+  resetRound();
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────
 function init() {
   // Check if already played today
@@ -675,9 +760,13 @@ function init() {
   resizeCanvases();
   loadFlagImage(DAILY_CODE);
 
-  // Lazy resize
-  const ro = new ResizeObserver(() => resizeCanvases());
-  ro.observe(scratchWrap);
+  // Keep canvases fitted to the card.
+  if (!window._scratchResizeObserver) {
+    window._scratchResizeObserver = new ResizeObserver(() => {
+      if (!gameArea.classList.contains('hidden')) resizeCanvases();
+    });
+    window._scratchResizeObserver.observe(scratchWrap);
+  }
 }
 
 function showAlreadyDone(prev) {
