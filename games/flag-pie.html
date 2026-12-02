@@ -21,6 +21,8 @@ button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .back{font-size:14px;font-weight:700;color:var(--logic);text-decoration:none}
 .theme-btn{border-radius:99px;padding:7px 12px;font-size:13px}
+.offline-badge{display:none;background:var(--warn);color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800}
+body.is-offline .offline-badge{display:inline-block}
 
 /* Hero */
 .hero{text-align:center;padding:2px 0}
@@ -39,18 +41,43 @@ button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
 .diffs button{font-size:13px;border-radius:12px;padding:10px 4px}
 .diffs .chosen{background:var(--logic2);border-color:var(--logic);color:var(--logic)}
 .primary{background:var(--logic);color:#fff;border-color:var(--logic);font-size:17px;width:100%}
-
-/* Best scores on setup */
 .best-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
 .best-cell{background:var(--logic2);border-radius:12px;padding:8px 4px}
 .best-cell small{display:block;font-size:11px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .best-cell strong{font-size:18px;color:var(--logic)}
 
-/* Offline badge */
-.offline-badge{display:none;background:var(--warn);color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800}
-body.is-offline .offline-badge{display:inline-block}
+/* ── MULTIPLAYER SETUP ─────────────────────── */
+.mp-section{display:grid;gap:10px}
+.mp-toggle{display:flex;gap:8px}
+.mp-toggle button{flex:1;font-size:13px;border-radius:12px;padding:9px 4px}
+.mp-toggle .chosen{background:var(--logic2);border-color:var(--logic);color:var(--logic)}
+.player-list{display:flex;flex-direction:column;gap:6px}
+.player-row{display:flex;gap:8px;align-items:center}
+.player-row input{flex:1;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);outline:none;font-weight:700}
+.player-row input:focus{border-color:var(--logic)}
+.player-swatch{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
+.player-remove{background:transparent;border:none;padding:4px 8px;color:var(--mute);font-size:18px;border-radius:8px}
+.add-player-btn{font-size:13px;border-radius:12px;padding:8px;color:var(--logic);border-color:var(--logic);background:var(--logic2)}
 
-/* Arcade top bar */
+/* ── PASS-AND-PLAY HANDOFF SCREEN ──────────── */
+.handoff-screen{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:#0009;backdrop-filter:blur(8px)}
+.handoff-screen.hidden{display:none!important}
+.handoff-box{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:28px 24px;text-align:center;width:min(400px,100%);display:flex;flex-direction:column;gap:14px}
+.handoff-emoji{font-size:52px}
+.handoff-name{font-size:30px;font-weight:800;letter-spacing:-.04em}
+.handoff-sub{color:var(--mute);font-size:14px}
+.handoff-score-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.handoff-chip{border-radius:12px;padding:7px 14px;font-size:13px;font-weight:800;background:var(--logic2);color:var(--logic);border:1px solid var(--line)}
+
+/* ── IN-GAME PLAYER BAR ─────────────────────── */
+.player-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.player-bar::-webkit-scrollbar{display:none}
+.pchip{display:flex;align-items:center;gap:5px;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800;border:2px solid var(--line);background:var(--card);white-space:nowrap;transition:all .2s}
+.pchip .pdot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.pchip.active{border-color:currentColor;background:var(--logic2)}
+.pchip .pscore{color:var(--logic)}
+
+/* Arcade HUD chips */
 .arcade-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:800;white-space:nowrap}
 .chip.hearts{color:var(--bad)}
@@ -64,6 +91,8 @@ body.is-offline .offline-badge{display:inline-block}
 .timer-bar.warn{background:var(--warn)}
 .timer-bar.danger{background:var(--bad)}
 .timer-label{font-size:12px;font-weight:800;color:var(--mute);text-align:right}
+@keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.timer-pulse{animation:timerPulse .5s ease infinite}
 
 /* Pie stage */
 .pie-stage{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -71,14 +100,22 @@ body.is-offline .offline-badge{display:inline-block}
 #pie-canvas{border-radius:50%;border:3px solid var(--line);display:block;width:220px;height:220px}
 .hint-line{font-size:13px;color:var(--mute);min-height:18px}
 .hint-line b{color:var(--ink)}
+.colors-below{font-size:12px;color:var(--mute);text-align:center}
+/* Slice tooltip */
+#pie-tooltip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;padding:5px 10px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .15s;z-index:20;transform:translate(-50%,-110%)}
+#pie-tooltip.show{opacity:1}
+.pie-canvas-wrap{position:relative;display:inline-block}
 
-/* Wrong flag flash */
+/* Wrong flag flash — pie + real flag side by side */
 .wrong-flag-flash{display:none;flex-direction:column;align-items:center;gap:6px;animation:fadeInPop .25s ease}
 .wrong-flag-flash.show{display:flex}
-.wrong-flag-flash canvas{border-radius:50%;border:3px solid var(--bad);width:100px;height:100px}
+.wrong-flag-inner{display:flex;align-items:center;gap:10px}
+.wrong-flag-inner canvas{border-radius:50%;border:3px solid var(--bad);width:80px;height:80px}
+.wrong-flag-img-wrap{width:80px;height:54px;border-radius:10px;overflow:hidden;border:3px solid var(--bad);display:flex;align-items:center;justify-content:center;background:var(--line)}
+.wrong-flag-img-wrap img{width:100%;height:100%;object-fit:cover}
 .wrong-flag-label{font-size:12px;color:var(--bad);font-weight:800}
 
-/* Guess HUD — hearts style */
+/* Guess HUD dots */
 .guess-hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .guess-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
 .guess-dot.used-ok{background:var(--ok);border-color:var(--ok)}
@@ -101,31 +138,37 @@ body.is-offline .offline-badge{display:inline-block}
 .feedback.good{color:var(--ok)}
 .feedback.bad{color:var(--bad)}
 
-/* Score HUD */
-.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
-.stat{text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 4px}
-.stat small{display:block;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.stat strong{font-size:clamp(16px,5vw,23px);font-variant-numeric:tabular-nums}
-
 /* Skip */
 .skip-row{text-align:center}
 .skip-btn{font-size:13px;padding:7px 16px;border-radius:99px;color:var(--mute);border-color:var(--line);background:transparent}
 
-/* End */
+/* ── ANSWER HISTORY PANEL (anatomy-style) ─── */
+.hist-panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px}
+.hist-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:800;margin-bottom:8px}
+.hist-list{display:flex;flex-wrap:wrap;gap:5px;max-height:100px;overflow-y:auto}
+.hchip{border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:12px;font-weight:700;background:var(--bg)}
+.hchip b{margin-right:3px}
+.hchip.ok b{color:var(--ok)}
+.hchip.no b{color:var(--bad)}
+
+/* End / Leaderboard */
 .end{text-align:center;display:grid;gap:12px}
 .end h2{font-size:34px;margin:0}
-.end .big{font-size:56px;font-weight:800;color:var(--logic)}
 .end p{margin:0;color:var(--mute)}
+.leaderboard{display:flex;flex-direction:column;gap:6px}
+.lb-row{display:flex;align-items:center;gap:10px;background:var(--logic2);border-radius:14px;padding:10px 14px;border:2px solid transparent}
+.lb-row.winner{border-color:var(--warn);background:linear-gradient(135deg,color-mix(in srgb,var(--warn) 15%,var(--card)),var(--logic2))}
+.lb-medal{font-size:22px;width:28px;text-align:center;flex-shrink:0}
+.lb-name{flex:1;font-size:16px;font-weight:800}
+.lb-score{font-size:22px;font-weight:800;color:var(--logic);font-variant-numeric:tabular-nums}
+.lb-sub{font-size:11px;color:var(--mute);font-weight:700}
+.lb-swatch{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .missed{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .missed span{background:var(--logic2);color:var(--logic);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
-
-/* Summary wrong-flag row */
 .summary-flags{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
-.summary-flag-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--bad)}
-.summary-flag-item canvas{border-radius:50%;border:2px solid var(--bad);width:52px;height:52px}
-
-/* Colours below label */
-.colors-below{font-size:12px;color:var(--mute);text-align:center}
+.summary-flag-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--bad);text-align:center}
+.summary-flag-item canvas{border-radius:50%;border:2px solid var(--bad);width:48px;height:48px}
+.summary-flag-item img{width:52px;height:35px;border-radius:6px;border:2px solid var(--bad);object-fit:cover}
 
 .foot{font-size:12px;text-align:center;color:var(--mute);line-height:1.5}
 .hidden{display:none!important}
@@ -133,14 +176,24 @@ body.is-offline .offline-badge{display:inline-block}
 @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @keyframes fadeInPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 @keyframes shake{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:translateX(0)}}
-@keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.4}}
 .shake{animation:shake .3s ease}
-.timer-pulse{animation:timerPulse .5s ease infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body><main>
+<body>
 
+<!-- ── PASS-AND-PLAY HANDOFF OVERLAY ─────────── -->
+<div class="handoff-screen hidden" id="handoff-screen">
+  <div class="handoff-box">
+    <div class="handoff-emoji" id="handoff-emoji">🎮</div>
+    <div class="handoff-name" id="handoff-name">Player 1</div>
+    <div class="handoff-sub" id="handoff-sub">Get ready — your turn!</div>
+    <div class="handoff-score-row" id="handoff-score-row"></div>
+    <button class="primary" id="handoff-go" style="margin-top:4px">Let's go! →</button>
+  </div>
+</div>
+
+<main>
 <div class="top">
   <a class="back" href="../">← Portal</a>
   <span class="offline-badge">📶 Offline</span>
@@ -152,15 +205,17 @@ body.is-offline .offline-badge{display:inline-block}
   <p class="subtitle">Each pie shows the real colour split of a country's flag.<br>Name the country before time and hearts run out.</p>
 </header>
 
-<!-- Setup -->
+<!-- ── SETUP ──────────────────────────────────── -->
 <section id="setup" class="panel setup">
-  <h2>Choose difficulty</h2>
-  <p>Easy = top 65 · Medium = top 130 · Hard = all 196.<br>Each game: 10 flags, 5 tries, 3 hearts, 30-second timer.</p>
+  <h2>Settings</h2>
+  <p>Easy = top 65 · Medium = top 130 · Hard = all 196.<br>10 flags · 5 tries · 3 hearts · 30s timer.</p>
   <div class="diffs" id="diffs">
     <button data-diff="easy" class="chosen">🌍 Easy</button>
     <button data-diff="medium">🌐 Medium</button>
     <button data-diff="hard">🗺️ Hard</button>
   </div>
+
+  <!-- Best scores -->
   <div>
     <div style="font-size:13px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">🏆 Best Scores</div>
     <div class="best-grid">
@@ -169,13 +224,30 @@ body.is-offline .offline-badge{display:inline-block}
       <div class="best-cell"><small>Hard</small><strong id="best-hard">0</strong></div>
     </div>
   </div>
+
+  <!-- Multiplayer section -->
+  <div class="mp-section">
+    <div style="font-size:13px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em">👥 Players</div>
+    <div class="mp-toggle" id="mp-toggle">
+      <button data-mp="solo" class="chosen">🙋 Solo</button>
+      <button data-mp="multi">👥 Pass &amp; Play</button>
+    </div>
+    <div id="mp-players-wrap" class="hidden">
+      <div class="player-list" id="player-list"></div>
+      <button class="add-player-btn" id="add-player-btn" style="margin-top:6px">+ Add player</button>
+    </div>
+  </div>
+
   <button class="primary" id="play-btn">Start playing →</button>
 </section>
 
-<!-- Game -->
+<!-- ── GAME ───────────────────────────────────── -->
 <section id="game" class="hidden">
 
-  <!-- Arcade-style top HUD -->
+  <!-- Player chips (multiplayer only) -->
+  <div class="player-bar hidden" id="player-bar"></div>
+
+  <!-- Arcade HUD -->
   <div class="arcade-top">
     <span class="chip level-chip" id="level-chip">EASY · FLAG 1/10</span>
     <span class="chip score-chip">★ <span id="score">0</span></span>
@@ -191,11 +263,19 @@ body.is-offline .offline-badge{display:inline-block}
 
   <div class="panel pie-stage">
     <div class="round-label" id="round-label">Flag 1 of 10</div>
-    <canvas id="pie-canvas" width="440" height="440"></canvas>
+    <div class="pie-canvas-wrap">
+      <canvas id="pie-canvas" width="440" height="440"></canvas>
+      <div id="pie-tooltip"></div>
+    </div>
 
-    <!-- Wrong flag flash (shown for 3s on wrong guess) -->
+    <!-- Wrong flag flash: pie + real flag image -->
     <div class="wrong-flag-flash" id="wrong-flag-flash">
-      <canvas id="wrong-flag-canvas" width="200" height="200"></canvas>
+      <div class="wrong-flag-inner">
+        <canvas id="wrong-flag-canvas" width="160" height="160"></canvas>
+        <div class="wrong-flag-img-wrap" id="wrong-flag-img-wrap">
+          <img id="wrong-flag-img" src="" alt="" style="display:none">
+        </div>
+      </div>
       <div class="wrong-flag-label" id="wrong-flag-label">Not this one!</div>
     </div>
 
@@ -217,757 +297,575 @@ body.is-offline .offline-badge{display:inline-block}
   </div>
 
   <div class="skip-row">
-    <button class="skip-btn" id="skip-btn" type="button">Skip this flag →</button>
+    <button class="skip-btn" id="skip-btn" type="button">Skip →</button>
   </div>
+
+  <!-- Answer history (anatomy-style) -->
+  <div class="hist-panel" id="hist-panel">
+    <div class="hist-label">Your answers</div>
+    <div class="hist-list" id="hist-list"><span style="color:var(--mute);font-size:12px">Answers appear here as you play.</span></div>
+  </div>
+
 </section>
 
-<!-- End -->
+<!-- ── END / LEADERBOARD ─────────────────────── -->
 <section id="finish" class="panel end hidden">
-  <h2>Game over!</h2>
-  <div class="big" id="final-score">0</div>
+  <h2 id="finish-title">Game over!</h2>
+  <div class="leaderboard" id="leaderboard"></div>
   <p id="finish-text"></p>
-  <p id="best-text"></p>
   <div class="missed" id="missed"></div>
-  <!-- Wrong flags summary -->
   <div id="summary-wrongs-wrap" class="hidden">
-    <div style="font-size:13px;font-weight:800;color:var(--bad);margin-bottom:4px">❌ Flags you missed:</div>
+    <div style="font-size:13px;font-weight:800;color:var(--bad);margin-bottom:8px">❌ Flags missed this game:</div>
     <div class="summary-flags" id="summary-flags"></div>
   </div>
   <button class="primary" id="retry-btn">Play again →</button>
-  <button id="change-btn" style="width:100%">Change difficulty</button>
+  <button id="change-btn" style="width:100%">Change settings</button>
 </section>
 
 <footer class="foot">Colour extraction from local flag SVGs · Scores saved on-device · Works offline after first visit.</footer>
-
 </main>
+
 <script>
-// ── Service Worker (offline support) ────────────────────────────────────────
-const SW_CACHE = 'flag-pie-v1';
+// ── Offline / SW ──────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  // Register inline SW via blob (no extra file needed)
-  const swCode = `
-const CACHE = '${SW_CACHE}';
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)));
-self.addEventListener('fetch', e => {
-  e.respondWith(
-    fetch(e.request).then(r => {
-      if (r && r.status === 200) {
-        const clone = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-      }
-      return r;
-    }).catch(() => caches.match(e.request))
-  );
-});`;
-  try {
-    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-    const swUrl  = URL.createObjectURL(swBlob);
-    navigator.serviceWorker.register(swUrl).catch(() => {});
-  } catch(e) {}
+  const swCode = `const C='flag-pie-v2';self.addEventListener('install',e=>e.waitUntil(caches.open(C)));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{if(r&&r.status===200){const cl=r.clone();caches.open(C).then(c=>c.put(e.request,cl))}return r}).catch(()=>caches.match(e.request)))});`;
+  try { const b=new Blob([swCode],{type:'application/javascript'}); navigator.serviceWorker.register(URL.createObjectURL(b)).catch(()=>{}); } catch(e) {}
 }
-// Offline indicator
-function updateOnlineStatus() {
-  document.body.classList.toggle('is-offline', !navigator.onLine);
-}
-window.addEventListener('online', updateOnlineStatus);
-window.addEventListener('offline', updateOnlineStatus);
-updateOnlineStatus();
+window.addEventListener('online', ()=>document.body.classList.remove('is-offline'));
+window.addEventListener('offline',()=>document.body.classList.add('is-offline'));
+if(!navigator.onLine) document.body.classList.add('is-offline');
 
-// ── Country data ─────────────────────────────────────────────────────────────
-const COUNTRIES = {
-  'af':'Afghanistan','al':'Albania','dz':'Algeria','ad':'Andorra','ao':'Angola',
-  'ag':'Antigua and Barbuda','ar':'Argentina','am':'Armenia','au':'Australia',
-  'at':'Austria','az':'Azerbaijan','bs':'Bahamas','bh':'Bahrain','bd':'Bangladesh',
-  'bb':'Barbados','by':'Belarus','be':'Belgium','bz':'Belize','bj':'Benin',
-  'bt':'Bhutan','bo':'Bolivia','ba':'Bosnia and Herzegovina','bw':'Botswana',
-  'br':'Brazil','bn':'Brunei','bg':'Bulgaria','bf':'Burkina Faso','bi':'Burundi',
-  'cv':'Cabo Verde','kh':'Cambodia','cm':'Cameroon','ca':'Canada',
-  'cf':'Central African Republic','td':'Chad','cl':'Chile','cn':'China',
-  'co':'Colombia','km':'Comoros','cg':'Congo (Republic)','cd':'DR Congo',
-  'cr':'Costa Rica','hr':'Croatia','cu':'Cuba','cy':'Cyprus','cz':'Czechia',
-  'dk':'Denmark','dj':'Djibouti','dm':'Dominica','do':'Dominican Republic',
-  'ec':'Ecuador','eg':'Egypt','sv':'El Salvador','gq':'Equatorial Guinea',
-  'er':'Eritrea','ee':'Estonia','sz':'Eswatini','et':'Ethiopia','fj':'Fiji',
-  'fi':'Finland','fr':'France','ga':'Gabon','gm':'Gambia','ge':'Georgia',
-  'de':'Germany','gh':'Ghana','gr':'Greece','gd':'Grenada','gt':'Guatemala',
-  'gn':'Guinea','gw':'Guinea-Bissau','gy':'Guyana','ht':'Haiti','hn':'Honduras',
-  'hu':'Hungary','is':'Iceland','in':'India','id':'Indonesia','ir':'Iran',
-  'iq':'Iraq','ie':'Ireland','il':'Israel','it':'Italy','ci':'Ivory Coast',
-  'jm':'Jamaica','jp':'Japan','jo':'Jordan','kz':'Kazakhstan','ke':'Kenya',
-  'ki':'Kiribati','xk':'Kosovo','kw':'Kuwait','kg':'Kyrgyzstan','la':'Laos',
-  'lv':'Latvia','lb':'Lebanon','ls':'Lesotho','lr':'Liberia','ly':'Libya',
-  'li':'Liechtenstein','lt':'Lithuania','lu':'Luxembourg','mg':'Madagascar',
-  'mw':'Malawi','my':'Malaysia','mv':'Maldives','ml':'Mali','mt':'Malta',
-  'mh':'Marshall Islands','mr':'Mauritania','mu':'Mauritius','mx':'Mexico',
-  'fm':'Micronesia','md':'Moldova','mc':'Monaco','mn':'Mongolia','me':'Montenegro',
-  'ma':'Morocco','mz':'Mozambique','mm':'Myanmar','na':'Namibia','nr':'Nauru',
-  'np':'Nepal','nl':'Netherlands','nz':'New Zealand','ni':'Nicaragua','ne':'Niger',
-  'ng':'Nigeria','kp':'North Korea','mk':'North Macedonia','no':'Norway',
-  'om':'Oman','pk':'Pakistan','pw':'Palau','pa':'Panama','pg':'Papua New Guinea',
-  'py':'Paraguay','pe':'Peru','ph':'Philippines','pl':'Poland','pt':'Portugal',
-  'qa':'Qatar','ro':'Romania','ru':'Russia','rw':'Rwanda',
-  'kn':'Saint Kitts and Nevis','lc':'Saint Lucia',
-  'vc':'Saint Vincent and the Grenadines','ws':'Samoa','sm':'San Marino',
-  'st':'Sao Tome and Principe','sa':'Saudi Arabia','sn':'Senegal','rs':'Serbia',
-  'sc':'Seychelles','sl':'Sierra Leone','sg':'Singapore','sk':'Slovakia',
-  'si':'Slovenia','sb':'Solomon Islands','so':'Somalia','za':'South Africa',
-  'kr':'South Korea','ss':'South Sudan','es':'Spain','lk':'Sri Lanka',
-  'sd':'Sudan','sr':'Suriname','se':'Sweden','ch':'Switzerland','sy':'Syria',
-  'tw':'Taiwan','tj':'Tajikistan','tz':'Tanzania','th':'Thailand',
-  'tl':'Timor-Leste','tg':'Togo','to':'Tonga','tt':'Trinidad and Tobago',
-  'tn':'Tunisia','tr':'Turkey','tm':'Turkmenistan','tv':'Tuvalu','ug':'Uganda',
-  'ua':'Ukraine','ae':'United Arab Emirates','gb':'United Kingdom',
-  'us':'United States','uy':'Uruguay','uz':'Uzbekistan','vu':'Vanuatu',
-  'va':'Vatican City','ve':'Venezuela','vn':'Vietnam','ye':'Yemen',
-  'zm':'Zambia','zw':'Zimbabwe'
-};
+// ── Country data ──────────────────────────────────────────────────────────────
+const COUNTRIES={'af':'Afghanistan','al':'Albania','dz':'Algeria','ad':'Andorra','ao':'Angola','ag':'Antigua and Barbuda','ar':'Argentina','am':'Armenia','au':'Australia','at':'Austria','az':'Azerbaijan','bs':'Bahamas','bh':'Bahrain','bd':'Bangladesh','bb':'Barbados','by':'Belarus','be':'Belgium','bz':'Belize','bj':'Benin','bt':'Bhutan','bo':'Bolivia','ba':'Bosnia and Herzegovina','bw':'Botswana','br':'Brazil','bn':'Brunei','bg':'Bulgaria','bf':'Burkina Faso','bi':'Burundi','cv':'Cabo Verde','kh':'Cambodia','cm':'Cameroon','ca':'Canada','cf':'Central African Republic','td':'Chad','cl':'Chile','cn':'China','co':'Colombia','km':'Comoros','cg':'Congo (Republic)','cd':'DR Congo','cr':'Costa Rica','hr':'Croatia','cu':'Cuba','cy':'Cyprus','cz':'Czechia','dk':'Denmark','dj':'Djibouti','dm':'Dominica','do':'Dominican Republic','ec':'Ecuador','eg':'Egypt','sv':'El Salvador','gq':'Equatorial Guinea','er':'Eritrea','ee':'Estonia','sz':'Eswatini','et':'Ethiopia','fj':'Fiji','fi':'Finland','fr':'France','ga':'Gabon','gm':'Gambia','ge':'Georgia','de':'Germany','gh':'Ghana','gr':'Greece','gd':'Grenada','gt':'Guatemala','gn':'Guinea','gw':'Guinea-Bissau','gy':'Guyana','ht':'Haiti','hn':'Honduras','hu':'Hungary','is':'Iceland','in':'India','id':'Indonesia','ir':'Iran','iq':'Iraq','ie':'Ireland','il':'Israel','it':'Italy','ci':'Ivory Coast','jm':'Jamaica','jp':'Japan','jo':'Jordan','kz':'Kazakhstan','ke':'Kenya','ki':'Kiribati','xk':'Kosovo','kw':'Kuwait','kg':'Kyrgyzstan','la':'Laos','lv':'Latvia','lb':'Lebanon','ls':'Lesotho','lr':'Liberia','ly':'Libya','li':'Liechtenstein','lt':'Lithuania','lu':'Luxembourg','mg':'Madagascar','mw':'Malawi','my':'Malaysia','mv':'Maldives','ml':'Mali','mt':'Malta','mh':'Marshall Islands','mr':'Mauritania','mu':'Mauritius','mx':'Mexico','fm':'Micronesia','md':'Moldova','mc':'Monaco','mn':'Mongolia','me':'Montenegro','ma':'Morocco','mz':'Mozambique','mm':'Myanmar','na':'Namibia','nr':'Nauru','np':'Nepal','nl':'Netherlands','nz':'New Zealand','ni':'Nicaragua','ne':'Niger','ng':'Nigeria','kp':'North Korea','mk':'North Macedonia','no':'Norway','om':'Oman','pk':'Pakistan','pw':'Palau','pa':'Panama','pg':'Papua New Guinea','py':'Paraguay','pe':'Peru','ph':'Philippines','pl':'Poland','pt':'Portugal','qa':'Qatar','ro':'Romania','ru':'Russia','rw':'Rwanda','kn':'Saint Kitts and Nevis','lc':'Saint Lucia','vc':'Saint Vincent and the Grenadines','ws':'Samoa','sm':'San Marino','st':'Sao Tome and Principe','sa':'Saudi Arabia','sn':'Senegal','rs':'Serbia','sc':'Seychelles','sl':'Sierra Leone','sg':'Singapore','sk':'Slovakia','si':'Slovenia','sb':'Solomon Islands','so':'Somalia','za':'South Africa','kr':'South Korea','ss':'South Sudan','es':'Spain','lk':'Sri Lanka','sd':'Sudan','sr':'Suriname','se':'Sweden','ch':'Switzerland','sy':'Syria','tw':'Taiwan','tj':'Tajikistan','tz':'Tanzania','th':'Thailand','tl':'Timor-Leste','tg':'Togo','to':'Tonga','tt':'Trinidad and Tobago','tn':'Tunisia','tr':'Turkey','tm':'Turkmenistan','tv':'Tuvalu','ug':'Uganda','ua':'Ukraine','ae':'United Arab Emirates','gb':'United Kingdom','us':'United States','uy':'Uruguay','uz':'Uzbekistan','vu':'Vanuatu','va':'Vatican City','ve':'Venezuela','vn':'Vietnam','ye':'Yemen','zm':'Zambia','zw':'Zimbabwe'};
+const ORDER="India|China|United States|Indonesia|Pakistan|Nigeria|Brazil|Bangladesh|Russia|Ethiopia|Mexico|Japan|Egypt|Philippines|DR Congo|Vietnam|Iran|Turkey|Germany|Thailand|United Kingdom|Tanzania|France|South Africa|Italy|Kenya|Myanmar|Colombia|South Korea|Sudan|Uganda|Spain|Algeria|Iraq|Argentina|Afghanistan|Yemen|Canada|Poland|Morocco|Angola|Ukraine|Uzbekistan|Malaysia|Mozambique|Ghana|Peru|Saudi Arabia|Madagascar|Ivory Coast|Nepal|Cameroon|Venezuela|Niger|Australia|North Korea|Syria|Mali|Burkina Faso|Sri Lanka|Malawi|Zambia|Kazakhstan|Chad|Chile|Romania|Somalia|Senegal|Guatemala|Netherlands|Ecuador|Cambodia|Zimbabwe|Guinea|Benin|Rwanda|Burundi|Tunisia|Bolivia|Belgium|Haiti|Cuba|South Sudan|Dominican Republic|Czechia|Greece|Portugal|Jordan|Azerbaijan|Sweden|Honduras|United Arab Emirates|Hungary|Tajikistan|Belarus|Austria|Papua New Guinea|Serbia|Israel|Switzerland|Taiwan|Togo|Sierra Leone|Laos|Paraguay|Bulgaria|Libya|Lebanon|Nicaragua|Kyrgyzstan|El Salvador|Turkmenistan|Singapore|Denmark|Finland|Congo (Republic)|Slovakia|Norway|Oman|Costa Rica|Liberia|Ireland|Central African Republic|New Zealand|Mauritania|Panama|Kuwait|Croatia|Moldova|Georgia|Eritrea|Uruguay|Mongolia|Bosnia and Herzegovina|Armenia|Jamaica|Albania|Qatar|Lithuania|Namibia|Gambia|Botswana|Gabon|Lesotho|North Macedonia|Slovenia|Guinea-Bissau|Latvia|Bahrain|Kosovo|Equatorial Guinea|Trinidad and Tobago|Estonia|Timor-Leste|Mauritius|Cyprus|Eswatini|Djibouti|Fiji|Comoros|Guyana|Bhutan|Solomon Islands|Montenegro|Luxembourg|Suriname|Cabo Verde|Malta|Brunei|Belize|Bahamas|Maldives|Iceland|Vanuatu|Barbados|Sao Tome and Principe|Samoa|Saint Lucia|Kiribati|Grenada|Micronesia|Tonga|Seychelles|Saint Vincent and the Grenadines|Antigua and Barbuda|Andorra|Dominica|Marshall Islands|Saint Kitts and Nevis|Liechtenstein|Monaco|San Marino|Palau|Tuvalu|Nauru|Vatican City".split('|');
+const nameToCode={};
+for(const[code,name]of Object.entries(COUNTRIES))nameToCode[name]=code;
+const allNames=ORDER.filter(n=>nameToCode[n]);
+const easyNames=allNames.slice(0,65), mediumNames=allNames.slice(0,130);
+const FLAG_BASE='geo-rush-data/flags/';
+const ALL_NAMES_LIST=Object.values(COUNTRIES).sort();
 
-const ORDER = "India|China|United States|Indonesia|Pakistan|Nigeria|Brazil|Bangladesh|Russia|Ethiopia|Mexico|Japan|Egypt|Philippines|DR Congo|Vietnam|Iran|Turkey|Germany|Thailand|United Kingdom|Tanzania|France|South Africa|Italy|Kenya|Myanmar|Colombia|South Korea|Sudan|Uganda|Spain|Algeria|Iraq|Argentina|Afghanistan|Yemen|Canada|Poland|Morocco|Angola|Ukraine|Uzbekistan|Malaysia|Mozambique|Ghana|Peru|Saudi Arabia|Madagascar|Ivory Coast|Nepal|Cameroon|Venezuela|Niger|Australia|North Korea|Syria|Mali|Burkina Faso|Sri Lanka|Malawi|Zambia|Kazakhstan|Chad|Chile|Romania|Somalia|Senegal|Guatemala|Netherlands|Ecuador|Cambodia|Zimbabwe|Guinea|Benin|Rwanda|Burundi|Tunisia|Bolivia|Belgium|Haiti|Cuba|South Sudan|Dominican Republic|Czechia|Greece|Portugal|Jordan|Azerbaijan|Sweden|Honduras|United Arab Emirates|Hungary|Tajikistan|Belarus|Austria|Papua New Guinea|Serbia|Israel|Switzerland|Taiwan|Togo|Sierra Leone|Laos|Paraguay|Bulgaria|Libya|Lebanon|Nicaragua|Kyrgyzstan|El Salvador|Turkmenistan|Singapore|Denmark|Finland|Congo (Republic)|Slovakia|Norway|Oman|Costa Rica|Liberia|Ireland|Central African Republic|New Zealand|Mauritania|Panama|Kuwait|Croatia|Moldova|Georgia|Eritrea|Uruguay|Mongolia|Bosnia and Herzegovina|Armenia|Jamaica|Albania|Qatar|Lithuania|Namibia|Gambia|Botswana|Gabon|Lesotho|North Macedonia|Slovenia|Guinea-Bissau|Latvia|Bahrain|Kosovo|Equatorial Guinea|Trinidad and Tobago|Estonia|Timor-Leste|Mauritius|Cyprus|Eswatini|Djibouti|Fiji|Comoros|Guyana|Bhutan|Solomon Islands|Montenegro|Luxembourg|Suriname|Cabo Verde|Malta|Brunei|Belize|Bahamas|Maldives|Iceland|Vanuatu|Barbados|Sao Tome and Principe|Samoa|Saint Lucia|Kiribati|Grenada|Micronesia|Tonga|Seychelles|Saint Vincent and the Grenadines|Antigua and Barbuda|Andorra|Dominica|Marshall Islands|Saint Kitts and Nevis|Liechtenstein|Monaco|San Marino|Palau|Tuvalu|Nauru|Vatican City".split('|');
+// ── Constants ─────────────────────────────────────────────────────────────────
+const MAX_GUESSES=5, MAX_HEARTS=3, ROUNDS=10, TIMER_SEC=30;
+const PLAYER_COLORS=['#3b5bff','#e5384f','#13a36b','#f5a623'];
+const PLAYER_EMOJIS=['🔵','🔴','🟢','🟡'];
 
-const nameToCode = {};
-for (const [code, name] of Object.entries(COUNTRIES)) nameToCode[name] = code;
+// ── State ─────────────────────────────────────────────────────────────────────
+let diff='easy';
+// Solo state
+let score,streak,maxStreak,roundIdx,missedList,heartsLeft;
+let currentCode,currentName,guessesLeft,guessedWrong,pieColors=[];
+let wrongFlagData=[];
+let timerInterval=null, timerSecondsLeft=TIMER_SEC;
+let wrongFlagTimeout=null;
+// Multiplayer state
+let mpMode=false; // pass-and-play
+let players=[]; // [{name, color, emoji, score, streak, maxStreak, hearts, missed, wrongFlagData, hist}]
+let currentPlayerIdx=0;
+let sharedRoundQueue=[]; // same flags for all players
 
-const allNames   = ORDER.filter(n => nameToCode[n]);
-const easyNames  = allNames.slice(0, 65);
-const mediumNames= allNames.slice(0, 130);
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const $=s=>document.querySelector(s);
+const setupEl=$('#setup'),gameEl=$('#game'),finishEl=$('#finish');
+const scoreEl=$('#score'),levelChipEl=$('#level-chip'),heartsChipEl=$('#hearts-chip'),streakChipEl=$('#streak-chip');
+const roundLabelEl=$('#round-label'),feedbackEl=$('#feedback'),hintLineEl=$('#hint-line');
+const colorsBelow=$('#colors-below'),guessDots=$('#guess-dots');
+const guessInput=$('#guess-input'),guessBtn=$('#guess-btn'),skipBtn=$('#skip-btn');
+const acList=$('#autocomplete');
+const pieCanvas=$('#pie-canvas'),ctx=pieCanvas.getContext('2d');
+const wrongFlagFlash=$('#wrong-flag-flash');
+const wrongFlagCanvas=$('#wrong-flag-canvas'),wrongFlagCtx=wrongFlagCanvas.getContext('2d');
+const wrongFlagLabelEl=$('#wrong-flag-label'),wrongFlagImg=$('#wrong-flag-img'),wrongFlagImgWrap=$('#wrong-flag-img-wrap');
+const timerBar=$('#timer-bar'),timerLabelEl=$('#timer-label');
+const playerBarEl=$('#player-bar');
+const histListEl=$('#hist-list');
+const handoffScreen=$('#handoff-screen');
 
-const FLAG_BASE = 'geo-rush-data/flags/';
-const ALL_NAMES_LIST = Object.values(COUNTRIES).sort();
+// ── Theme ─────────────────────────────────────────────────────────────────────
+function setTheme(t){document.documentElement.dataset.theme=t;$('#theme-btn').textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem('bs-theme',t)}catch(e){}}
+let _st=null;try{_st=localStorage.getItem('bs-theme')}catch(e){}
+setTheme(_st||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#theme-btn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 
-// ── Constants ────────────────────────────────────────────────────────────────
-const MAX_GUESSES = 5;    // tries per pie
-const MAX_HEARTS  = 3;    // lives per game
-const ROUNDS      = 10;   // flags per game
-const TIMER_SEC   = 30;   // seconds per flag
-// 1/3 easy, 1/3 medium, 1/3 hard within the pool for mixed level labels
-// score = base + time bonus
-// base: 100 → 20 depending on guesses used
-// time bonus: up to 30 extra (1 per second left)
-
-// ── State ────────────────────────────────────────────────────────────────────
-let diff = 'easy';
-let score, streak, maxStreak, roundIdx, missedList, heartsLeft;
-let currentCode, currentName, guessesLeft, guessedWrong;
-let pieColors = [];
-let timerInterval = null, timerSecondsLeft = TIMER_SEC;
-// Track wrong guesses with their pie colors for summary
-let wrongFlagData = []; // [{name, code, colors}]
-let wrongFlagTimeout = null;
-
-// ── DOM ──────────────────────────────────────────────────────────────────────
-const $ = s => document.querySelector(s);
-const setupEl = $('#setup'), gameEl = $('#game'), finishEl = $('#finish');
-const scoreEl = $('#score');
-const roundLabel = $('#round-label');
-const feedbackEl = $('#feedback');
-const hintLine = $('#hint-line');
-const colorsBelow = $('#colors-below');
-const guessDots = $('#guess-dots');
-const guessInput = $('#guess-input');
-const guessBtn = $('#guess-btn');
-const skipBtn = $('#skip-btn');
-const acList = $('#autocomplete');
-const pieCanvas = $('#pie-canvas');
-const ctx = pieCanvas.getContext('2d');
-const wrongFlagFlash = $('#wrong-flag-flash');
-const wrongFlagCanvas = $('#wrong-flag-canvas');
-const wrongFlagCtx = wrongFlagCanvas.getContext('2d');
-const wrongFlagLabel = $('#wrong-flag-label');
-const timerBar = $('#timer-bar');
-const timerLabelEl = $('#timer-label');
-const heartsChip = $('#hearts-chip');
-const levelChip = $('#level-chip');
-const streakChip = $('#streak-chip');
-
-// ── Theme ────────────────────────────────────────────────────────────────────
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  $('#theme-btn').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
-  try { localStorage.setItem('bs-theme', t); } catch(e) {}
-}
-let _saved = null;
-try { _saved = localStorage.getItem('bs-theme'); } catch(e) {}
-setTheme(_saved || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
-$('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-
-// ── Best scores ──────────────────────────────────────────────────────────────
-function bestKey(d) { return 'fp2-best-' + d; }
-function getBest(d) { try { return +localStorage.getItem(bestKey(d)) || 0; } catch(e) { return 0; } }
-function saveBest(d, v) { try { localStorage.setItem(bestKey(d), v); } catch(e) {} }
-function updateBestDisplay() {
-  $('#best-easy').textContent = getBest('easy');
-  $('#best-med').textContent  = getBest('medium');
-  $('#best-hard').textContent = getBest('hard');
-}
+// ── Best scores ───────────────────────────────────────────────────────────────
+function bestKey(d){return 'fp3-best-'+d}
+function getBest(d){try{return+localStorage.getItem(bestKey(d))||0}catch(e){return 0}}
+function saveBest(d,v){try{localStorage.setItem(bestKey(d),v)}catch(e){}}
+function updateBestDisplay(){$('#best-easy').textContent=getBest('easy');$('#best-med').textContent=getBest('medium');$('#best-hard').textContent=getBest('hard')}
 updateBestDisplay();
 
-// ── Difficulty ───────────────────────────────────────────────────────────────
-$('#diffs').addEventListener('click', e => {
-  const btn = e.target.closest('[data-diff]');
-  if (!btn) return;
-  diff = btn.dataset.diff;
-  document.querySelectorAll('#diffs button').forEach(b => b.classList.toggle('chosen', b === btn));
+// ── Difficulty ────────────────────────────────────────────────────────────────
+$('#diffs').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-diff]');if(!btn)return;
+  diff=btn.dataset.diff;
+  document.querySelectorAll('#diffs button').forEach(b=>b.classList.toggle('chosen',b===btn));
 });
 
-function poolForDiff() {
-  if (diff === 'easy') return easyNames;
-  if (diff === 'medium') return mediumNames;
-  return allNames;
+function poolForDiff(){if(diff==='easy')return easyNames;if(diff==='medium')return mediumNames;return allNames;}
+
+// ── Multiplayer setup UI ──────────────────────────────────────────────────────
+let mpPlayers=[{name:'Player 1'},{name:'Player 2'}]; // default
+
+$('#mp-toggle').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-mp]');if(!btn)return;
+  mpMode=btn.dataset.mp==='multi';
+  document.querySelectorAll('#mp-toggle button').forEach(b=>b.classList.toggle('chosen',b===btn));
+  $('#mp-players-wrap').classList.toggle('hidden',!mpMode);
+});
+
+function renderPlayerSetup(){
+  const list=$('#player-list');list.innerHTML='';
+  mpPlayers.forEach((p,i)=>{
+    const row=document.createElement('div');row.className='player-row';
+    const swatch=document.createElement('div');swatch.className='player-swatch';swatch.style.background=PLAYER_COLORS[i]||'#aaa';
+    const inp=document.createElement('input');inp.type='text';inp.placeholder=`Player ${i+1}`;inp.value=p.name;inp.maxLength=16;
+    inp.addEventListener('input',()=>{mpPlayers[i].name=inp.value||`P${i+1}`});
+    const rem=document.createElement('button');rem.className='player-remove';rem.textContent='✕';rem.title='Remove';
+    rem.onclick=()=>{if(mpPlayers.length>2){mpPlayers.splice(i,1);renderPlayerSetup()}};
+    if(mpPlayers.length<=2)rem.disabled=true;
+    row.append(swatch,inp,rem);list.appendChild(row);
+  });
+}
+renderPlayerSetup();
+
+$('#add-player-btn').onclick=()=>{
+  if(mpPlayers.length>=4)return;
+  mpPlayers.push({name:`Player ${mpPlayers.length+1}`});
+  renderPlayerSetup();
+};
+
+// ── Sections ──────────────────────────────────────────────────────────────────
+function showSection(which){
+  setupEl.classList.toggle('hidden',which!=='setup');
+  gameEl.classList.toggle('hidden',which!=='game');
+  finishEl.classList.toggle('hidden',which!=='finish');
+  if(which==='game')setTimeout(()=>guessInput.focus(),80);
 }
 
-// ── Sections ─────────────────────────────────────────────────────────────────
-function showSection(which) {
-  setupEl.classList.toggle('hidden', which !== 'setup');
-  gameEl.classList.toggle('hidden', which !== 'game');
-  finishEl.classList.toggle('hidden', which !== 'finish');
-  if (which === 'game') {
-    // Auto-focus input (helps on desktop, phone gets native keyboard)
-    setTimeout(() => { guessInput.focus(); }, 80);
-  }
-}
-
-$('#play-btn').onclick = startGame;
-$('#retry-btn').onclick = startGame;
-$('#change-btn').onclick = () => { showSection('setup'); updateBestDisplay(); };
+$('#play-btn').onclick=startGame;
+$('#retry-btn').onclick=startGame;
+$('#change-btn').onclick=()=>{showSection('setup');updateBestDisplay()};
 
 // ── Game flow ─────────────────────────────────────────────────────────────────
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function startGame(){
+  sharedRoundQueue=shuffle(poolForDiff()).slice(0,ROUNDS);
+  if(mpMode){
+    // Build player objects
+    players=mpPlayers.map((p,i)=>({
+      name:p.name||`P${i+1}`,color:PLAYER_COLORS[i],emoji:PLAYER_EMOJIS[i],
+      score:0,streak:0,maxStreak:0,hearts:MAX_HEARTS,
+      missed:[],wrongFlagData:[],hist:[]
+    }));
+    currentPlayerIdx=0;
+    showHandoff(0,()=>startPlayerTurn(0));
+  } else {
+    // Solo
+    players=[];
+    score=0;streak=0;maxStreak=0;roundIdx=0;missedList=[];wrongFlagData=[];heartsLeft=MAX_HEARTS;
+    playerBarEl.classList.add('hidden');
+    histListEl.innerHTML='<span style="color:var(--mute);font-size:12px">Answers appear here as you play.</span>';
+    updateArcadeHUD();
+    showSection('game');
+    nextRound();
   }
-  return a;
 }
 
-let roundQueue = [];
-
-function startGame() {
-  score = 0; streak = 0; maxStreak = 0; roundIdx = 0;
-  missedList = []; wrongFlagData = [];
-  heartsLeft = MAX_HEARTS;
-  roundQueue = shuffle(poolForDiff()).slice(0, ROUNDS);
+function startPlayerTurn(idx){
+  const p=players[idx];
+  roundIdx=0; // each player plays from round 0 through the same queue
+  score=p.score; streak=p.streak; maxStreak=p.maxStreak;
+  heartsLeft=p.hearts; missedList=p.missed; wrongFlagData=p.wrongFlagData;
+  playerBarEl.classList.remove('hidden');
+  renderPlayerBar();
+  histListEl.innerHTML='';
+  if(p.hist.length){
+    p.hist.forEach(h=>{const ch=makeHistChip(h.ok,h.name);histListEl.appendChild(ch)});
+  } else {
+    histListEl.innerHTML='<span style="color:var(--mute);font-size:12px">Answers appear here as you play.</span>';
+  }
   updateArcadeHUD();
   showSection('game');
   nextRound();
 }
 
-// Label a round as easy/medium/hard within the queue (1/3 each)
-function roundDiffLabel(idx) {
-  const third = Math.ceil(ROUNDS / 3);
-  if (idx < third)       return '🟢 EASY';
-  if (idx < third * 2)   return '🟡 MED';
-  return '🔴 HARD';
+// ── Handoff screen ────────────────────────────────────────────────────────────
+function showHandoff(idx,onGo){
+  const p=players[idx];
+  $('#handoff-emoji').textContent=p.emoji;
+  $('#handoff-name').textContent=p.name+"'s turn";
+  const isFirst=players.every(x=>x.score===0&&x.hearts===MAX_HEARTS);
+  $('#handoff-sub').textContent=isFirst?'Get ready — your turn!':'Pass the device and hit go!';
+
+  // Show scores of players who already played
+  const scoreRow=$('#handoff-score-row');
+  scoreRow.innerHTML='';
+  players.forEach((pl,i)=>{
+    if(i>=idx)return; // only show finished players
+    const chip=document.createElement('div');chip.className='handoff-chip';
+    chip.style.borderLeft=`4px solid ${pl.color}`;
+    chip.textContent=`${pl.name}: ★${pl.score}`;
+    scoreRow.appendChild(chip);
+  });
+
+  handoffScreen.classList.remove('hidden');
+  const go=$('#handoff-go');
+  go.onclick=()=>{ handoffScreen.classList.add('hidden'); onGo(); };
+  setTimeout(()=>go.focus(),100);
 }
 
-function nextRound() {
-  stopTimer();
-  hideWrongFlagFlash();
-  if (roundIdx >= ROUNDS || heartsLeft <= 0) { endGame(); return; }
-
-  currentName = roundQueue[roundIdx];
-  currentCode = nameToCode[currentName];
-  guessesLeft = MAX_GUESSES;
-  guessedWrong = [];
-  roundIdx++;
-
-  const diffLabel = roundDiffLabel(roundIdx - 1);
-  levelChip.textContent = `${diffLabel} · ${diff.toUpperCase()} · FLAG ${roundIdx}/${ROUNDS}`;
-  roundLabel.textContent = `Flag ${roundIdx} of ${ROUNDS}`;
-  feedbackEl.textContent = '';
-  feedbackEl.className = 'feedback';
-  hintLine.textContent = '';
-  colorsBelow.textContent = '';
-  guessInput.value = '';
-  guessInput.disabled = false;
-  guessBtn.disabled = false;
-  skipBtn.disabled = false;
-  hideAC();
-  renderDots();
-  updateArcadeHUD();
-
-  loadAndDrawPie(currentCode, () => {
-    startTimer();
-    guessInput.focus();
+// ── Player bar ────────────────────────────────────────────────────────────────
+function renderPlayerBar(){
+  playerBarEl.innerHTML='';
+  players.forEach((p,i)=>{
+    const chip=document.createElement('div');chip.className='pchip'+(i===currentPlayerIdx?' active':'');
+    chip.style.color=p.color;
+    const dot=document.createElement('span');dot.className='pdot';dot.style.background=p.color;
+    const name=document.createElement('span');name.textContent=p.name;
+    const sc=document.createElement('span');sc.className='pscore';sc.textContent=` ★${i===currentPlayerIdx?score:p.score}`;
+    chip.append(dot,name,sc);
+    playerBarEl.appendChild(chip);
   });
 }
 
-// ── Timer ────────────────────────────────────────────────────────────────────
-function startTimer() {
-  timerSecondsLeft = TIMER_SEC;
-  renderTimerBar();
-  timerInterval = setInterval(() => {
-    timerSecondsLeft--;
-    renderTimerBar();
-    if (timerSecondsLeft <= 0) {
-      stopTimer();
-      onTimerExpired();
+// ── Level label ───────────────────────────────────────────────────────────────
+function roundDiffLabel(idx){
+  const t=Math.ceil(ROUNDS/3);
+  return idx<t?'🟢 EASY':idx<t*2?'🟡 MED':'🔴 HARD';
+}
+
+// ── Next round ────────────────────────────────────────────────────────────────
+function nextRound(){
+  stopTimer();hideWrongFlagFlash();
+  if(roundIdx>=ROUNDS||heartsLeft<=0){endPlayerTurn();return}
+  currentName=sharedRoundQueue[roundIdx];
+  currentCode=nameToCode[currentName];
+  guessesLeft=MAX_GUESSES;guessedWrong=[];
+  roundIdx++;
+  levelChipEl.textContent=`${roundDiffLabel(roundIdx-1)} · ${diff.toUpperCase()} · FLAG ${roundIdx}/${ROUNDS}`;
+  roundLabelEl.textContent=`Flag ${roundIdx} of ${ROUNDS}`;
+  feedbackEl.textContent='';feedbackEl.className='feedback';
+  hintLineEl.textContent='';colorsBelow.textContent='';
+  guessInput.value='';guessInput.disabled=false;guessBtn.disabled=false;skipBtn.disabled=false;
+  hideAC();renderDots();updateArcadeHUD();
+  if(mpMode)renderPlayerBar();
+  loadAndDrawPie(currentCode,()=>{startTimer();guessInput.focus()});
+}
+
+// ── End of one player's turn (MP) ─────────────────────────────────────────────
+function endPlayerTurn(){
+  stopTimer();hideWrongFlagFlash();
+  if(mpMode){
+    // Save state back to player object
+    const p=players[currentPlayerIdx];
+    p.score=score;p.streak=streak;p.maxStreak=maxStreak;
+    p.hearts=heartsLeft;p.missed=[...missedList];p.wrongFlagData=[...wrongFlagData];
+    // Save hist from DOM
+    p.hist=[...histListEl.querySelectorAll('.hchip')].map(c=>({ok:c.classList.contains('ok'),name:c.textContent.slice(1).trim()}));
+
+    currentPlayerIdx++;
+    if(currentPlayerIdx<players.length){
+      showHandoff(currentPlayerIdx,()=>startPlayerTurn(currentPlayerIdx));
+    } else {
+      endGame();
     }
-  }, 1000);
-}
-
-function stopTimer() {
-  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-}
-
-function renderTimerBar() {
-  const pct = (timerSecondsLeft / TIMER_SEC) * 100;
-  timerBar.style.width = pct + '%';
-  timerBar.className = 'timer-bar' +
-    (timerSecondsLeft <= 10 ? ' danger' : timerSecondsLeft <= 20 ? ' warn' : '');
-  timerLabelEl.textContent = timerSecondsLeft;
-  timerLabelEl.parentElement.className = 'timer-label' + (timerSecondsLeft <= 5 ? ' timer-pulse' : '');
-}
-
-function onTimerExpired() {
-  feedbackEl.textContent = `⏱️ Time's up! It was ${currentName}.`;
-  feedbackEl.className = 'feedback bad';
-  hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
-  missedList.push(currentName);
-  wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
-  streak = 0;
-  heartsLeft = Math.max(0, heartsLeft - 1);
-  lockInput();
-  updateArcadeHUD();
-  if (heartsLeft <= 0) {
-    setTimeout(endGame, 2000);
   } else {
-    setTimeout(nextRound, 2200);
+    endGame();
   }
 }
 
-// ── Colour extraction ────────────────────────────────────────────────────────
-const OFF_SIZE = 160;
-const offCanvas = document.createElement('canvas');
-offCanvas.width = OFF_SIZE; offCanvas.height = OFF_SIZE;
-const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+// ── Timer ─────────────────────────────────────────────────────────────────────
+function startTimer(){
+  timerSecondsLeft=TIMER_SEC;renderTimerBar();
+  timerInterval=setInterval(()=>{timerSecondsLeft--;renderTimerBar();if(timerSecondsLeft<=0){stopTimer();onTimerExpired()}},1000);
+}
+function stopTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}}
+function renderTimerBar(){
+  const pct=(timerSecondsLeft/TIMER_SEC)*100;
+  timerBar.style.width=pct+'%';
+  timerBar.className='timer-bar'+(timerSecondsLeft<=10?' danger':timerSecondsLeft<=20?' warn':'');
+  timerLabelEl.textContent=timerSecondsLeft;
+  timerLabelEl.parentElement.className='timer-label'+(timerSecondsLeft<=5?' timer-pulse':'');
+}
+function onTimerExpired(){
+  feedbackEl.textContent=`⏱️ Time's up! It was ${currentName}.`;feedbackEl.className='feedback bad';
+  hintLineEl.innerHTML=`Answer: <b>${currentName}</b>`;
+  missedList.push(currentName);wrongFlagData.push({name:currentName,code:currentCode,colors:[...pieColors]});
+  addHistChip(false,currentName);
+  streak=0;heartsLeft=Math.max(0,heartsLeft-1);lockInput();updateArcadeHUD();
+  if(mpMode)renderPlayerBar();
+  if(heartsLeft<=0)setTimeout(endPlayerTurn,2000);else setTimeout(nextRound,2200);
+}
 
-function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-function colorDist(a, b) {
-  return Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2);
-}
-function kMeansColors(pixels, k, iters = 12) {
-  if (pixels.length === 0) return [];
-  const centroids = [pixels[Math.floor(Math.random() * pixels.length)]];
-  while (centroids.length < k) {
-    let best = null, bestD = -1;
-    const sample = pixels.length > 1000 ? pixels.filter((_, i) => i % Math.floor(pixels.length / 500) === 0) : pixels;
-    for (const p of sample) {
-      const d = Math.min(...centroids.map(c => colorDist(p, c)));
-      if (d > bestD) { bestD = d; best = p; }
-    }
-    if (best) centroids.push(best);
-    else break;
-  }
-  let clusters = Array.from({ length: k }, () => []);
-  for (let iter = 0; iter < iters; iter++) {
-    clusters = Array.from({ length: centroids.length }, () => []);
-    for (const p of pixels) {
-      let best = 0, bestD = Infinity;
-      for (let i = 0; i < centroids.length; i++) {
-        const d = colorDist(p, centroids[i]);
-        if (d < bestD) { bestD = d; best = i; }
-      }
-      clusters[best].push(p);
-    }
-    for (let i = 0; i < centroids.length; i++) {
-      if (clusters[i].length === 0) continue;
-      const avg = [0, 0, 0];
-      for (const p of clusters[i]) { avg[0] += p[0]; avg[1] += p[1]; avg[2] += p[2]; }
-      centroids[i] = avg.map(v => Math.round(v / clusters[i].length));
-    }
-  }
-  const result = [];
-  for (let i = 0; i < centroids.length; i++) {
-    if (clusters[i].length === 0) continue;
-    const hex = rgbToHex(...centroids[i]);
-    const dup = result.find(r => colorDist(centroids[i], r.rgb) < 30);
-    if (dup) { dup.count += clusters[i].length; }
-    else      { result.push({ rgb: centroids[i], hex, count: clusters[i].length }); }
-  }
+// ── Colour extraction ─────────────────────────────────────────────────────────
+const OFF_SIZE=160;
+const offCanvas=document.createElement('canvas');offCanvas.width=OFF_SIZE;offCanvas.height=OFF_SIZE;
+const offCtx=offCanvas.getContext('2d',{willReadFrequently:true});
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function colorDist(a,b){return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2)}
+function kMeansColors(pixels,k,iters=12){
+  if(!pixels.length)return[];
+  const centroids=[pixels[Math.floor(Math.random()*pixels.length)]];
+  while(centroids.length<k){let best=null,bestD=-1;const s=pixels.length>1000?pixels.filter((_,i)=>i%Math.floor(pixels.length/500)===0):pixels;for(const p of s){const d=Math.min(...centroids.map(c=>colorDist(p,c)));if(d>bestD){bestD=d;best=p}}if(best)centroids.push(best);else break}
+  let clusters=Array.from({length:k},()=>[]);
+  for(let iter=0;iter<iters;iter++){clusters=Array.from({length:centroids.length},()=>[]);for(const p of pixels){let best=0,bestD=Infinity;for(let i=0;i<centroids.length;i++){const d=colorDist(p,centroids[i]);if(d<bestD){bestD=d;best=i}}clusters[best].push(p)}for(let i=0;i<centroids.length;i++){if(!clusters[i].length)continue;const avg=[0,0,0];for(const p of clusters[i]){avg[0]+=p[0];avg[1]+=p[1];avg[2]+=p[2]}centroids[i]=avg.map(v=>Math.round(v/clusters[i].length))}}
+  const result=[];
+  for(let i=0;i<centroids.length;i++){if(!clusters[i].length)continue;const hex=rgbToHex(...centroids[i]);const dup=result.find(r=>colorDist(centroids[i],r.rgb)<30);if(dup)dup.count+=clusters[i].length;else result.push({rgb:centroids[i],hex,count:clusters[i].length})}
   return result;
 }
+function extractColors(svgText,cb){
+  const blob=new Blob([svgText],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();
+  img.onload=()=>{offCtx.clearRect(0,0,OFF_SIZE,OFF_SIZE);offCtx.fillStyle='#fff';offCtx.fillRect(0,0,OFF_SIZE,OFF_SIZE);offCtx.drawImage(img,0,0,OFF_SIZE,OFF_SIZE);URL.revokeObjectURL(url);let data;try{data=offCtx.getImageData(0,0,OFF_SIZE,OFF_SIZE).data}catch(e){cb(null);return}const pixels=[];for(let i=0;i<data.length;i+=4){if(data[i+3]<128)continue;pixels.push([data[i],data[i+1],data[i+2]])}if(!pixels.length){cb(null);return}const clusters=kMeansColors(pixels,8,15),total=clusters.reduce((s,c)=>s+c.count,0);let sorted=clusters.map(c=>({...c,pct:c.count/total})).filter(c=>c.pct>=0.01).sort((a,b)=>b.pct-a.pct);const sumPct=sorted.reduce((s,c)=>s+c.pct,0);cb(sorted.map(c=>({...c,pct:c.pct/sumPct})))};
+  img.onerror=()=>{URL.revokeObjectURL(url);cb(null)};img.src=url;
+}
+const svgCache={};
+function fetchSvg(code,cb){if(svgCache[code]){cb(svgCache[code]);return}fetch(FLAG_BASE+code+'.svg').then(r=>r.text()).then(t=>{svgCache[code]=t;cb(t)}).catch(()=>cb(null))}
 
-function extractColorsFromSvgText(svgText, callback) {
-  const blob = new Blob([svgText], { type: 'image/svg+xml' });
-  const url  = URL.createObjectURL(blob);
-  const img  = new Image();
-  img.onload = () => {
-    offCtx.clearRect(0, 0, OFF_SIZE, OFF_SIZE);
-    offCtx.fillStyle = '#ffffff';
-    offCtx.fillRect(0, 0, OFF_SIZE, OFF_SIZE);
-    offCtx.drawImage(img, 0, 0, OFF_SIZE, OFF_SIZE);
-    URL.revokeObjectURL(url);
-    let data;
-    try { data = offCtx.getImageData(0, 0, OFF_SIZE, OFF_SIZE).data; }
-    catch(e) { callback(null); return; }
-    const pixels = [];
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i+3] < 128) continue;
-      pixels.push([data[i], data[i+1], data[i+2]]);
-    }
-    if (pixels.length === 0) { callback(null); return; }
-    const clusters = kMeansColors(pixels, 8, 15);
-    const total = clusters.reduce((s, c) => s + c.count, 0);
-    let sorted = clusters.map(c => ({ ...c, pct: c.count / total })).filter(c => c.pct >= 0.01).sort((a, b) => b.pct - a.pct);
-    const sumPct = sorted.reduce((s, c) => s + c.pct, 0);
-    sorted = sorted.map(c => ({ ...c, pct: c.pct / sumPct }));
-    callback(sorted);
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); callback(null); };
-  img.src = url;
+function drawPie(colors,tCtx,size){
+  const cx=size/2,cy=size/2,r=size/2-size*0.045;
+  tCtx.clearRect(0,0,size,size);
+  if(!colors||!colors.length){tCtx.beginPath();tCtx.arc(cx,cy,r,0,Math.PI*2);tCtx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--line').trim()||'#ccc';tCtx.fill();return}
+  let a=-Math.PI/2;
+  for(const c of colors){const sa=c.pct*Math.PI*2;tCtx.beginPath();tCtx.moveTo(cx,cy);tCtx.arc(cx,cy,r,a,a+sa);tCtx.closePath();tCtx.fillStyle=c.hex;tCtx.fill();tCtx.strokeStyle='rgba(0,0,0,0.08)';tCtx.lineWidth=1;tCtx.stroke();a+=sa}
+  const h=size*0.14;tCtx.beginPath();tCtx.arc(cx,cy,h,0,Math.PI*2);tCtx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--card').trim()||'#fff';tCtx.fill();
 }
 
-// Cache SVG texts for performance & offline
-const svgCache = {};
+// ── Pie slice tooltip on tap/click ────────────────────────────────────────────
+const pieTooltip = document.getElementById('pie-tooltip');
+let tooltipTimeout = null;
 
-function loadAndDrawPie(code, onReady) {
-  ctx.clearRect(0, 0, 440, 440);
-  const muteColor = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
-  ctx.fillStyle = muteColor;
-  ctx.font = '20px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Loading…', 220, 220);
-
-  function processText(svgText) {
-    extractColorsFromSvgText(svgText, colors => {
-      if (!colors) { drawErrorPie(); if (onReady) onReady(); return; }
-      pieColors = colors;
-      drawPie(pieColors, ctx, 440);
-      renderColorsBelow(pieColors);
-      updateHintLine();
-      if (onReady) onReady();
-    });
+function getSliceAtPoint(x, y) {
+  // x,y in canvas CSS pixels (0..220); canvas internal is 440×440
+  const scale = 440 / pieCanvas.offsetWidth;
+  const cx = 220, cy = 220, ix = x * scale, iy = y * scale;
+  const dx = ix - cx, dy = iy - cy, dist = Math.sqrt(dx*dx + dy*dy);
+  const holeR = 440 * 0.14;
+  if (dist < holeR || dist > 210) return null;
+  let angle = Math.atan2(dy, dx) - (-Math.PI / 2);
+  if (angle < 0) angle += Math.PI * 2;
+  let a = 0;
+  for (const c of pieColors) {
+    const sa = c.pct * Math.PI * 2;
+    if (angle >= a && angle < a + sa) return c;
+    a += sa;
   }
-
-  if (svgCache[code]) { processText(svgCache[code]); return; }
-
-  fetch(FLAG_BASE + code + '.svg')
-    .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
-    .then(svgText => { svgCache[code] = svgText; processText(svgText); })
-    .catch(() => { drawErrorPie(); if (onReady) onReady(); });
+  return null;
 }
 
-function drawPie(colors, targetCtx, size) {
-  const cx = size/2, cy = size/2, r = size/2 - size*0.045;
-  targetCtx.clearRect(0, 0, size, size);
-  if (colors.length === 0) { drawErrorPie(); return; }
-  let startAngle = -Math.PI / 2;
-  for (const c of colors) {
-    const sliceAngle = c.pct * Math.PI * 2;
-    targetCtx.beginPath();
-    targetCtx.moveTo(cx, cy);
-    targetCtx.arc(cx, cy, r, startAngle, startAngle + sliceAngle);
-    targetCtx.closePath();
-    targetCtx.fillStyle = c.hex;
-    targetCtx.fill();
-    targetCtx.strokeStyle = 'rgba(0,0,0,0.08)';
-    targetCtx.lineWidth = 1;
-    targetCtx.stroke();
-    startAngle += sliceAngle;
-  }
-  // donut hole
-  const holeR = size * 0.14;
-  targetCtx.beginPath();
-  targetCtx.arc(cx, cy, holeR, 0, Math.PI * 2);
-  targetCtx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#fff';
-  targetCtx.fill();
+function showPieTooltip(localX, localY, slice) {
+  if (!slice) { hidePieTooltip(); return; }
+  pieTooltip.textContent = `${slice.hex}  ${Math.round(slice.pct * 100)}%`;
+  pieTooltip.style.left = localX + 'px';
+  pieTooltip.style.top  = localY + 'px';
+  pieTooltip.classList.add('show');
+  if (tooltipTimeout) clearTimeout(tooltipTimeout);
+  tooltipTimeout = setTimeout(hidePieTooltip, 2500);
+}
+function hidePieTooltip() {
+  pieTooltip.classList.remove('show');
+  if (tooltipTimeout) { clearTimeout(tooltipTimeout); tooltipTimeout = null; }
 }
 
-function drawErrorPie() {
-  ctx.clearRect(0, 0, 440, 440);
-  ctx.beginPath();
-  ctx.arc(220, 220, 210, 0, Math.PI * 2);
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#ccc';
-  ctx.fill();
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Flag unavailable', 220, 220);
+pieCanvas.addEventListener('click', e => {
+  const r = pieCanvas.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  const slice = getSliceAtPoint(x, y);
+  showPieTooltip(x, y, slice);
+});
+pieCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const r = pieCanvas.getBoundingClientRect();
+  const t = e.changedTouches[0];
+  const x = t.clientX - r.left, y = t.clientY - r.top;
+  const slice = getSliceAtPoint(x, y);
+  showPieTooltip(x, y, slice);
+}, { passive: false });
+
+function loadAndDrawPie(code,onReady){
+  ctx.clearRect(0,0,440,440);
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--mute').trim()||'#888';
+  ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('Loading…',220,220);
+  fetchSvg(code,svgText=>{
+    if(!svgText){drawPie(null,ctx,440);if(onReady)onReady();return}
+    extractColors(svgText,colors=>{pieColors=colors||[];drawPie(pieColors,ctx,440);renderColorsBelow(pieColors);updateHintLine();if(onReady)onReady()});
+  });
 }
 
-function renderColorsBelow(colors) {
-  const tiny = colors.filter(c => c.pct < 0.01);
-  colorsBelow.textContent = tiny.length ? `Colours below 1%: ${tiny.map(c => c.hex).join(', ')}` : '';
-}
-
-// ── Hint line ─────────────────────────────────────────────────────────────────
-function updateHintLine() {
-  const usedGuesses = MAX_GUESSES - guessesLeft;
-  if (usedGuesses === 0) {
-    hintLine.innerHTML = '<b>Take your first guess.</b>';
-  } else if (guessesLeft > 0) {
-    hintLine.innerHTML = `Guesses left: <b>${guessesLeft}</b>`;
-  } else {
-    hintLine.innerHTML = `The answer was <b>${currentName}</b>`;
-  }
-}
+function renderColorsBelow(colors){colorsBelow.textContent=colors&&colors.some(c=>c.pct<0.01)?`Colours below 1%: ${colors.filter(c=>c.pct<0.01).map(c=>c.hex).join(', ')}`:''}
+function updateHintLine(){const u=MAX_GUESSES-guessesLeft;if(u===0)hintLineEl.innerHTML='<b>Take your first guess.</b>';else if(guessesLeft>0)hintLineEl.innerHTML=`Guesses left: <b>${guessesLeft}</b>`;else hintLineEl.innerHTML=`The answer was <b>${currentName}</b>`}
 
 // ── Dots ──────────────────────────────────────────────────────────────────────
-function renderDots() {
-  guessDots.innerHTML = '';
-  for (let i = 0; i < MAX_GUESSES; i++) {
-    const d = document.createElement('div');
-    d.className = 'guess-dot';
-    if (i < guessedWrong.length) {
-      d.classList.add('used-bad');
-      d.title = guessedWrong[i];
-    }
-    guessDots.appendChild(d);
-  }
-}
+function renderDots(){guessDots.innerHTML='';for(let i=0;i<MAX_GUESSES;i++){const d=document.createElement('div');d.className='guess-dot'+(i<guessedWrong.length?' used-bad':'');if(i<guessedWrong.length)d.title=guessedWrong[i];guessDots.appendChild(d)}}
 
 // ── Arcade HUD ────────────────────────────────────────────────────────────────
-function updateArcadeHUD() {
-  scoreEl.textContent = score;
-  streakChip.textContent = streak + ' 🔥';
-  heartsChip.textContent = '♥'.repeat(heartsLeft) + '♡'.repeat(MAX_HEARTS - heartsLeft);
+function updateArcadeHUD(){
+  scoreEl.textContent=score;
+  streakChipEl.textContent=streak+' 🔥';
+  heartsChipEl.textContent='♥'.repeat(heartsLeft)+'♡'.repeat(MAX_HEARTS-heartsLeft);
+}
+
+// ── History panel (anatomy-style) ─────────────────────────────────────────────
+function makeHistChip(ok,name){
+  const c=document.createElement('div');c.className='hchip '+(ok?'ok':'no');
+  const b=document.createElement('b');b.textContent=ok?'✓':'✗';
+  c.appendChild(b);c.appendChild(document.createTextNode(name));c.title=name;
+  return c;
+}
+function addHistChip(ok,name){
+  const existing=histListEl.querySelector('span');if(existing)existing.remove();
+  histListEl.appendChild(makeHistChip(ok,name));
+  histListEl.scrollTop=histListEl.scrollHeight;
 }
 
 // ── Wrong flag flash ──────────────────────────────────────────────────────────
-function showWrongFlagFlash(name, colors) {
-  if (wrongFlagTimeout) { clearTimeout(wrongFlagTimeout); wrongFlagTimeout = null; }
-  drawPie(colors, wrongFlagCtx, 200);
-  wrongFlagLabel.textContent = `✗ Not ${name}`;
+function showWrongFlagFlash(name,code,colors){
+  if(wrongFlagTimeout){clearTimeout(wrongFlagTimeout);wrongFlagTimeout=null}
+  drawPie(colors,wrongFlagCtx,160);
+  wrongFlagLabelEl.textContent=`✗ Not ${name}`;
+  // Load actual flag image
+  wrongFlagImg.style.display='none';
+  wrongFlagImgWrap.style.display='flex';
+  const img=new Image();
+  img.onload=()=>{wrongFlagImg.src=img.src;wrongFlagImg.style.display='block'};
+  img.onerror=()=>{wrongFlagImgWrap.style.display='none'};
+  img.src=FLAG_BASE+code+'.svg';
   wrongFlagFlash.classList.add('show');
-  wrongFlagTimeout = setTimeout(hideWrongFlagFlash, 3000);
+  wrongFlagTimeout=setTimeout(hideWrongFlagFlash,3000);
 }
-
-function hideWrongFlagFlash() {
-  wrongFlagFlash.classList.remove('show');
-  if (wrongFlagTimeout) { clearTimeout(wrongFlagTimeout); wrongFlagTimeout = null; }
-}
+function hideWrongFlagFlash(){wrongFlagFlash.classList.remove('show');if(wrongFlagTimeout){clearTimeout(wrongFlagTimeout);wrongFlagTimeout=null}}
 
 // ── Autocomplete ──────────────────────────────────────────────────────────────
-let acActive = -1;
-
-guessInput.addEventListener('input', () => {
-  const q = guessInput.value.trim().toLowerCase();
-  if (q.length < 1) { hideAC(); return; }
-  const matches = ALL_NAMES_LIST.filter(n => n.toLowerCase().startsWith(q)).slice(0, 8);
-  if (matches.length === 0) { hideAC(); return; }
-  acList.innerHTML = '';
-  acActive = -1;
-  matches.forEach((name) => {
-    const li = document.createElement('li');
-    li.setAttribute('role', 'option');
-    const esc = name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const matchLen = q.length;
-    li.innerHTML = `<b>${esc.slice(0, matchLen)}</b>${esc.slice(matchLen)}`;
-    li.addEventListener('mousedown', e => {
-      e.preventDefault();
-      guessInput.value = name;
-      hideAC();
-      submitGuess();
-    });
+let acActive=-1;
+guessInput.addEventListener('input',()=>{
+  const q=guessInput.value.trim().toLowerCase();if(q.length<1){hideAC();return}
+  const matches=ALL_NAMES_LIST.filter(n=>n.toLowerCase().startsWith(q)).slice(0,8);
+  if(!matches.length){hideAC();return}
+  acList.innerHTML='';acActive=-1;
+  matches.forEach(name=>{
+    const li=document.createElement('li');li.setAttribute('role','option');
+    const esc=name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    li.innerHTML=`<b>${esc.slice(0,q.length)}</b>${esc.slice(q.length)}`;
+    li.addEventListener('mousedown',e=>{e.preventDefault();guessInput.value=name;hideAC();submitGuess()});
     acList.appendChild(li);
   });
   acList.classList.remove('hidden');
 });
-
-guessInput.addEventListener('keydown', e => {
-  const items = acList.querySelectorAll('li');
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    acActive = Math.min(acActive + 1, items.length - 1);
-    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
-    if (items[acActive]) guessInput.value = items[acActive].textContent;
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    acActive = Math.max(acActive - 1, -1);
-    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
-  } else if (e.key === 'Enter') {
-    e.preventDefault();
-    hideAC();
-    submitGuess();
-  } else if (e.key === 'Escape') {
-    hideAC();
-  }
+guessInput.addEventListener('keydown',e=>{
+  const items=acList.querySelectorAll('li');
+  if(e.key==='ArrowDown'){e.preventDefault();acActive=Math.min(acActive+1,items.length-1);items.forEach((li,i)=>li.classList.toggle('active',i===acActive));if(items[acActive])guessInput.value=items[acActive].textContent}
+  else if(e.key==='ArrowUp'){e.preventDefault();acActive=Math.max(acActive-1,-1);items.forEach((li,i)=>li.classList.toggle('active',i===acActive))}
+  else if(e.key==='Enter'){e.preventDefault();hideAC();submitGuess()}
+  else if(e.key==='Escape')hideAC();
 });
-
-guessInput.addEventListener('blur', () => { setTimeout(hideAC, 150); });
-// Re-focus input when clicking elsewhere in the game section
-gameEl.addEventListener('click', e => {
-  if (!e.target.closest('button') && !e.target.closest('li') && !guessInput.disabled) {
-    guessInput.focus();
-  }
-});
-
-function hideAC() { acList.classList.add('hidden'); acList.innerHTML = ''; acActive = -1; }
-
-guessBtn.onclick = () => { hideAC(); submitGuess(); };
+guessInput.addEventListener('blur',()=>setTimeout(hideAC,150));
+gameEl.addEventListener('click',e=>{if(!e.target.closest('button')&&!e.target.closest('li')&&!guessInput.disabled)guessInput.focus()});
+function hideAC(){acList.classList.add('hidden');acList.innerHTML='';acActive=-1}
+guessBtn.onclick=()=>{hideAC();submitGuess()};
 
 // ── Submit guess ──────────────────────────────────────────────────────────────
-function submitGuess() {
-  const raw = guessInput.value.trim();
-  if (!raw) { guessInput.focus(); return; }
-  const matched = ALL_NAMES_LIST.find(n => n.toLowerCase() === raw.toLowerCase());
-  if (!matched) {
-    feedbackEl.textContent = `"${raw}" isn't a country — try autocomplete.`;
-    feedbackEl.className = 'feedback bad';
-    shakeInput();
-    return;
-  }
-  if (guessedWrong.includes(matched)) {
-    feedbackEl.textContent = `Already guessed ${matched}.`;
-    feedbackEl.className = 'feedback bad';
-    shakeInput();
-    guessInput.value = '';
-    guessInput.focus();
-    return;
-  }
-  if (matched === currentName) {
-    // Correct!
+function submitGuess(){
+  const raw=guessInput.value.trim();if(!raw){guessInput.focus();return}
+  const matched=ALL_NAMES_LIST.find(n=>n.toLowerCase()===raw.toLowerCase());
+  if(!matched){feedbackEl.textContent=`"${raw}" isn't a country — try autocomplete.`;feedbackEl.className='feedback bad';shakeInput();return}
+  if(guessedWrong.includes(matched)){feedbackEl.textContent=`Already guessed ${matched}.`;feedbackEl.className='feedback bad';shakeInput();guessInput.value='';guessInput.focus();return}
+
+  if(matched===currentName){
     stopTimer();
-    const timeBonus = timerSecondsLeft; // 1pt per second left
-    const basePoints = Math.max(10, 20 * guessesLeft);
-    const pts = basePoints + timeBonus;
-    score += pts;
-    streak++;
-    if (streak > maxStreak) maxStreak = streak;
-    feedbackEl.textContent = `✓ ${currentName}! +${basePoints} +⏱️${timeBonus} = +${pts}`;
-    feedbackEl.className = 'feedback good';
-    hintLine.innerHTML = `<b style="color:var(--ok)">${currentName} 🎉</b>`;
-    lockInput();
-    updateArcadeHUD();
-    renderDots();
-    const dots = guessDots.querySelectorAll('.guess-dot');
-    const idx = MAX_GUESSES - guessesLeft;
-    if (dots[idx]) dots[idx].classList.add('used-ok');
-    setTimeout(nextRound, 1600);
+    const timeBonus=timerSecondsLeft,basePoints=Math.max(10,20*guessesLeft),pts=basePoints+timeBonus;
+    score+=pts;streak++;if(streak>maxStreak)maxStreak=streak;
+    feedbackEl.textContent=`✓ ${currentName}! +${basePoints}+⏱️${timeBonus} = +${pts}`;feedbackEl.className='feedback good';
+    hintLineEl.innerHTML=`<b style="color:var(--ok)">${currentName} 🎉</b>`;
+    addHistChip(true,currentName);lockInput();updateArcadeHUD();renderDots();
+    if(mpMode)renderPlayerBar();
+    const dots=guessDots.querySelectorAll('.guess-dot'),idx=MAX_GUESSES-guessesLeft;
+    if(dots[idx])dots[idx].classList.add('used-ok');
+    setTimeout(nextRound,1600);
   } else {
-    // Wrong
-    const wrongName = matched;
-    const wrongCode = nameToCode[wrongName];
-    guessedWrong.push(matched);
-    guessesLeft--;
-    feedbackEl.textContent = `✗ Not ${matched}`;
-    feedbackEl.className = 'feedback bad';
-    shakeInput();
-
-    // Fill dot red
-    const dots = guessDots.querySelectorAll('.guess-dot');
-    const idx = guessedWrong.length - 1;
-    if (dots[idx]) { dots[idx].classList.add('used-bad'); dots[idx].title = matched; }
-
-    // Show wrong flag pie for 3 seconds
-    fetchColorsForCode(wrongCode, wrongColors => {
-      if (wrongColors) showWrongFlagFlash(wrongName, wrongColors);
+    const wrongCode=nameToCode[matched];
+    guessedWrong.push(matched);guessesLeft--;
+    feedbackEl.textContent=`✗ Not ${matched}`;feedbackEl.className='feedback bad';shakeInput();
+    const dots=guessDots.querySelectorAll('.guess-dot'),idx=guessedWrong.length-1;
+    if(dots[idx]){dots[idx].classList.add('used-bad');dots[idx].title=matched}
+    // Fetch wrong flag colors + show flash with real image
+    fetchSvg(wrongCode,svgText=>{
+      if(svgText)extractColors(svgText,cols=>{if(cols)showWrongFlagFlash(matched,wrongCode,cols)});
     });
-
-    if (guessesLeft === 0) {
+    if(guessesLeft===0){
       stopTimer();
-      feedbackEl.textContent = `✗ Out of guesses! It was ${currentName}.`;
-      hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
-      missedList.push(currentName);
-      wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
-      streak = 0;
-      heartsLeft = Math.max(0, heartsLeft - 1);
-      lockInput();
-      updateArcadeHUD();
-      if (heartsLeft <= 0) {
-        setTimeout(endGame, 2500);
-      } else {
-        setTimeout(nextRound, 2500);
-      }
-    } else {
-      updateHintLine();
-      updateArcadeHUD();
-    }
-    guessInput.value = '';
-    guessInput.focus();
+      feedbackEl.textContent=`✗ Out of guesses! It was ${currentName}.`;
+      hintLineEl.innerHTML=`Answer: <b>${currentName}</b>`;
+      missedList.push(currentName);wrongFlagData.push({name:currentName,code:currentCode,colors:[...pieColors]});
+      addHistChip(false,currentName);streak=0;heartsLeft=Math.max(0,heartsLeft-1);lockInput();updateArcadeHUD();
+      if(mpMode)renderPlayerBar();
+      if(heartsLeft<=0)setTimeout(endPlayerTurn,2500);else setTimeout(nextRound,2500);
+    } else {updateHintLine();updateArcadeHUD();if(mpMode)renderPlayerBar()}
+    guessInput.value='';guessInput.focus();
   }
 }
-
-// Fetch colors for a wrong flag without touching the main pie canvas
-function fetchColorsForCode(code, callback) {
-  if (svgCache[code]) {
-    extractColorsFromSvgText(svgCache[code], callback);
-    return;
-  }
-  fetch(FLAG_BASE + code + '.svg')
-    .then(r => r.text())
-    .then(svgText => { svgCache[code] = svgText; extractColorsFromSvgText(svgText, callback); })
-    .catch(() => callback(null));
-}
-
-function shakeInput() {
-  const row = $('#input-row');
-  row.classList.remove('shake');
-  void row.offsetWidth;
-  row.classList.add('shake');
-}
-
-function lockInput() {
-  guessInput.disabled = true;
-  guessBtn.disabled = true;
-  skipBtn.disabled = true;
-}
-
-// ── Skip ──────────────────────────────────────────────────────────────────────
-skipBtn.onclick = () => {
+function shakeInput(){const r=$('#input-row');r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake')}
+function lockInput(){guessInput.disabled=true;guessBtn.disabled=true;skipBtn.disabled=true}
+skipBtn.onclick=()=>{
   stopTimer();
-  feedbackEl.textContent = `Skipped — it was ${currentName}.`;
-  feedbackEl.className = 'feedback bad';
-  hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
-  missedList.push(currentName);
-  wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
-  streak = 0;
-  heartsLeft = Math.max(0, heartsLeft - 1);
-  lockInput();
-  updateArcadeHUD();
-  if (heartsLeft <= 0) {
-    setTimeout(endGame, 2000);
-  } else {
-    setTimeout(nextRound, 2000);
-  }
+  feedbackEl.textContent=`Skipped — it was ${currentName}.`;feedbackEl.className='feedback bad';
+  hintLineEl.innerHTML=`Answer: <b>${currentName}</b>`;
+  missedList.push(currentName);wrongFlagData.push({name:currentName,code:currentCode,colors:[...pieColors]});
+  addHistChip(false,currentName);streak=0;heartsLeft=Math.max(0,heartsLeft-1);lockInput();updateArcadeHUD();
+  if(mpMode)renderPlayerBar();
+  if(heartsLeft<=0)setTimeout(endPlayerTurn,2000);else setTimeout(nextRound,2000);
 };
 
 // ── End game ──────────────────────────────────────────────────────────────────
-function endGame() {
-  stopTimer();
-  hideWrongFlagFlash();
-  const best = getBest(diff);
-  const isNew = score > best;
-  if (isNew) saveBest(diff, score);
-  updateBestDisplay();
+function endGame(){
+  stopTimer();hideWrongFlagFlash();
 
-  $('#final-score').textContent = score;
-  const reason = heartsLeft <= 0 ? '💔 Out of hearts!' : '🏁 All flags done!';
-  $('#finish-text').textContent = `${reason} Best streak: ${maxStreak} 🔥`;
-  $('#best-text').textContent = isNew ? `🏆 New best for ${diff}! (${score})` : `Best: ${best} · This game: ${score}`;
-
-  const missedEl = $('#missed');
-  missedEl.innerHTML = missedList.length
-    ? missedList.map(n => `<span>${n}</span>`).join('')
-    : '<span style="color:var(--ok)">No misses — perfect round! 🎉</span>';
-
-  // Wrong flag summary with pie previews
-  const summaryWrap = $('#summary-wrongs-wrap');
-  const summaryFlags = $('#summary-flags');
-  summaryFlags.innerHTML = '';
-  if (wrongFlagData.length > 0) {
-    summaryWrap.classList.remove('hidden');
-    wrongFlagData.forEach(({ name, colors }) => {
-      const item = document.createElement('div');
-      item.className = 'summary-flag-item';
-      const c = document.createElement('canvas');
-      c.width = 104; c.height = 104;
-      const sCtx = c.getContext('2d');
-      drawPie(colors, sCtx, 104);
-      const lbl = document.createElement('div');
-      lbl.textContent = name;
-      item.appendChild(c);
-      item.appendChild(lbl);
-      summaryFlags.appendChild(item);
+  if(mpMode){
+    // Leaderboard
+    const sorted=[...players].sort((a,b)=>b.score-a.score);
+    const winner=sorted[0];
+    $('#finish-title').textContent=`${winner.name} wins! 🏆`;
+    const lb=$('#leaderboard');lb.innerHTML='';
+    const medals=['🥇','🥈','🥉','4️⃣'];
+    sorted.forEach((p,rank)=>{
+      const row=document.createElement('div');row.className='lb-row'+(rank===0?' winner':'');
+      row.innerHTML=`<span class="lb-medal">${medals[rank]||''}</span>
+        <span class="lb-swatch" style="background:${p.color}"></span>
+        <span class="lb-name">${p.name}</span>
+        <div style="text-align:right"><div class="lb-score">★ ${p.score}</div><div class="lb-sub">streak ${p.maxStreak} 🔥 · ${MAX_HEARTS-p.hearts} ♥ lost</div></div>`;
+      lb.appendChild(row);
     });
+    // Collect all missed across players
+    const allMissed=[...new Set(players.flatMap(p=>p.missed))];
+    const allWrongData=[...new Set(players.flatMap(p=>p.wrongFlagData).map(x=>x.name))].map(name=>players.flatMap(p=>p.wrongFlagData).find(x=>x.name===name));
+    renderEndSummary(allMissed,allWrongData,null);
   } else {
-    summaryWrap.classList.add('hidden');
+    // Solo
+    const best=getBest(diff),isNew=score>best;
+    if(isNew)saveBest(diff,score);updateBestDisplay();
+    $('#finish-title').textContent='Game over!';
+    const lb=$('#leaderboard');lb.innerHTML=`<div class="lb-row winner"><span class="lb-medal">⭐</span><span class="lb-name">Your score</span><div style="text-align:right"><div class="lb-score">★ ${score}</div><div class="lb-sub">${isNew?'🏆 New best!':'Best: '+best} · streak ${maxStreak} 🔥</div></div></div>`;
+    const reason=heartsLeft<=0?'💔 Out of hearts!':'🏁 All flags done!';
+    renderEndSummary(missedList,wrongFlagData,reason);
   }
-
   showSection('finish');
+}
+
+function renderEndSummary(missed,wrongData,extraText){
+  $('#finish-text').textContent=extraText||'';
+  const missedEl=$('#missed');
+  missedEl.innerHTML=missed.length?missed.map(n=>`<span>${n}</span>`).join(''):'<span style="color:var(--ok)">No misses — perfect! 🎉</span>';
+  const wrap=$('#summary-wrongs-wrap'),flags=$('#summary-flags');flags.innerHTML='';
+  if(wrongData&&wrongData.length){
+    wrap.classList.remove('hidden');
+    wrongData.forEach(({name,code,colors})=>{
+      const item=document.createElement('div');item.className='summary-flag-item';
+      const c=document.createElement('canvas');c.width=96;c.height=96;drawPie(colors,c.getContext('2d'),96);
+      const img=document.createElement('img');img.src=FLAG_BASE+code+'.svg';img.alt=name;
+      img.onerror=()=>img.style.display='none';
+      const lbl=document.createElement('div');lbl.textContent=name;
+      item.append(c,img,lbl);flags.appendChild(item);
+    });
+  } else wrap.classList.add('hidden');
 }
 </script>
 </body></html>
