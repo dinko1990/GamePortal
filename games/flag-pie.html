@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flag Pie — Guess the Flag</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('bs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--bg:#fbf7ee;--card:#fffdf8;--ink:#2a2620;--mute:#7a7364;--line:#ece4d2;--logic:#3b5bff;--logic2:#e9edfb;--color:#ff5a3c;--color2:#fdebdd;--ok:#13a36b;--bad:#e5384f;--warn:#f5a623;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12111d;--card:#1c1b2c;--ink:#f1f0fa;--mute:#9a98b5;--line:#2e2c46;--logic:#7b93ff;--logic2:#252a55;--color:#ff8366;--color2:#4a2a25;--ok:#32d296;--bad:#ff6b80;--warn:#f5c842;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12111d;--card:#1c1b2c;--ink:#f1f0fa;--mute:#9a98b5;--line:#2e2c46;--logic:#7b93ff;--logic2:#252a55;--color:#ff8366;--color2:#4a2a25;--ok:#32d296;--bad:#ff6b80;--warn:#f5c842;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center}
+main{width:min(100%,540px);padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+a,button{font:inherit}
+button{cursor:pointer;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:11px 14px;font-weight:800}
+button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible{outline:3px solid var(--logic);outline-offset:3px}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.back{font-size:14px;font-weight:700;color:var(--logic);text-decoration:none}
+.theme-btn{border-radius:99px;padding:7px 12px;font-size:13px}
+
+/* Hero */
+.hero{text-align:center;padding:2px 0}
+.hero h1{font-size:clamp(40px,11vw,58px);letter-spacing:-.05em;line-height:1;margin:6px 0 4px}
+.hero h1 span{color:var(--color)}
+.subtitle{color:var(--mute);margin:0;font-size:14px;line-height:1.5}
+
+/* Panel */
+.panel{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 16px}
+
+/* Setup */
+.setup{display:grid;gap:14px;text-align:center}
+.setup h2{margin:0;font-size:22px}
+.setup p{margin:0;color:var(--mute);line-height:1.5;font-size:14px}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.diffs button{font-size:13px;border-radius:12px;padding:10px 4px}
+.diffs .chosen{background:var(--logic2);border-color:var(--logic);color:var(--logic)}
+.primary{background:var(--logic);color:#fff;border-color:var(--logic);font-size:17px;width:100%}
+
+/* Best scores on setup */
+.best-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.best-cell{background:var(--logic2);border-radius:12px;padding:8px 4px}
+.best-cell small{display:block;font-size:11px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.best-cell strong{font-size:18px;color:var(--logic)}
+
+/* Offline badge */
+.offline-badge{display:none;background:var(--warn);color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800}
+body.is-offline .offline-badge{display:inline-block}
+
+/* Arcade top bar */
+.arcade-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:800;white-space:nowrap}
+.chip.hearts{color:var(--bad)}
+.chip.score-chip{color:var(--logic)}
+.chip.level-chip{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.chip.streak-chip{color:var(--warn)}
+
+/* Timer bar */
+.timer-wrap{position:relative;height:8px;background:var(--line);border-radius:20px;overflow:hidden;margin:4px 0 2px}
+.timer-bar{height:100%;background:var(--logic);border-radius:20px;transform-origin:left;transition:width .1s linear}
+.timer-bar.warn{background:var(--warn)}
+.timer-bar.danger{background:var(--bad)}
+.timer-label{font-size:12px;font-weight:800;color:var(--mute);text-align:right}
+
+/* Pie stage */
+.pie-stage{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.round-label{font-size:12px;text-transform:uppercase;color:var(--mute);font-weight:800;letter-spacing:.06em}
+#pie-canvas{border-radius:50%;border:3px solid var(--line);display:block;width:220px;height:220px}
+.hint-line{font-size:13px;color:var(--mute);min-height:18px}
+.hint-line b{color:var(--ink)}
+
+/* Wrong flag flash */
+.wrong-flag-flash{display:none;flex-direction:column;align-items:center;gap:6px;animation:fadeInPop .25s ease}
+.wrong-flag-flash.show{display:flex}
+.wrong-flag-flash canvas{border-radius:50%;border:3px solid var(--bad);width:100px;height:100px}
+.wrong-flag-label{font-size:12px;color:var(--bad);font-weight:800}
+
+/* Guess HUD — hearts style */
+.guess-hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.guess-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.guess-dot.used-ok{background:var(--ok);border-color:var(--ok)}
+.guess-dot.used-bad{background:var(--bad);border-color:var(--bad)}
+
+/* Input row */
+.input-row{display:flex;gap:8px;position:relative}
+.input-row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:var(--card);color:var(--ink);outline:none}
+.input-row input:focus{border-color:var(--logic)}
+.input-row button{white-space:nowrap;padding:11px 18px;border-radius:14px;background:var(--logic);color:#fff;border-color:var(--logic);font-size:15px}
+
+/* Autocomplete */
+.autocomplete{position:absolute;top:calc(100% + 4px);left:0;right:60px;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;z-index:10;box-shadow:0 8px 24px #0002}
+.autocomplete li{list-style:none;padding:10px 14px;cursor:pointer;font-size:15px;font-weight:700}
+.autocomplete li:hover,.autocomplete li.active{background:var(--logic2);color:var(--logic)}
+.autocomplete li b{color:var(--logic)}
+
+/* Feedback */
+.feedback{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.feedback.good{color:var(--ok)}
+.feedback.bad{color:var(--bad)}
+
+/* Score HUD */
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.stat{text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 4px}
+.stat small{display:block;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.stat strong{font-size:clamp(16px,5vw,23px);font-variant-numeric:tabular-nums}
+
+/* Skip */
+.skip-row{text-align:center}
+.skip-btn{font-size:13px;padding:7px 16px;border-radius:99px;color:var(--mute);border-color:var(--line);background:transparent}
+
+/* End */
+.end{text-align:center;display:grid;gap:12px}
+.end h2{font-size:34px;margin:0}
+.end .big{font-size:56px;font-weight:800;color:var(--logic)}
+.end p{margin:0;color:var(--mute)}
+.missed{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.missed span{background:var(--logic2);color:var(--logic);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
+
+/* Summary wrong-flag row */
+.summary-flags{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+.summary-flag-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--bad)}
+.summary-flag-item canvas{border-radius:50%;border:2px solid var(--bad);width:52px;height:52px}
+
+/* Colours below label */
+.colors-below{font-size:12px;color:var(--mute);text-align:center}
+
+.foot{font-size:12px;text-align:center;color:var(--mute);line-height:1.5}
+.hidden{display:none!important}
+
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes fadeInPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:translateX(0)}}
+@keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.shake{animation:shake .3s ease}
+.timer-pulse{animation:timerPulse .5s ease infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main>
+
+<div class="top">
+  <a class="back" href="../">← Portal</a>
+  <span class="offline-badge">📶 Offline</span>
+  <button id="theme-btn" class="theme-btn" type="button">Theme</button>
+</div>
+
+<header class="hero">
+  <h1>Flag <span>Pie</span></h1>
+  <p class="subtitle">Each pie shows the real colour split of a country's flag.<br>Name the country before time and hearts run out.</p>
+</header>
+
+<!-- Setup -->
+<section id="setup" class="panel setup">
+  <h2>Choose difficulty</h2>
+  <p>Easy = top 65 · Medium = top 130 · Hard = all 196.<br>Each game: 10 flags, 5 tries, 3 hearts, 30-second timer.</p>
+  <div class="diffs" id="diffs">
+    <button data-diff="easy" class="chosen">🌍 Easy</button>
+    <button data-diff="medium">🌐 Medium</button>
+    <button data-diff="hard">🗺️ Hard</button>
+  </div>
+  <div>
+    <div style="font-size:13px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">🏆 Best Scores</div>
+    <div class="best-grid">
+      <div class="best-cell"><small>Easy</small><strong id="best-easy">0</strong></div>
+      <div class="best-cell"><small>Medium</small><strong id="best-med">0</strong></div>
+      <div class="best-cell"><small>Hard</small><strong id="best-hard">0</strong></div>
+    </div>
+  </div>
+  <button class="primary" id="play-btn">Start playing →</button>
+</section>
+
+<!-- Game -->
+<section id="game" class="hidden">
+
+  <!-- Arcade-style top HUD -->
+  <div class="arcade-top">
+    <span class="chip level-chip" id="level-chip">EASY · FLAG 1/10</span>
+    <span class="chip score-chip">★ <span id="score">0</span></span>
+    <span class="chip hearts" id="hearts-chip">♥♥♥</span>
+    <span class="chip streak-chip" id="streak-chip">0 🔥</span>
+  </div>
+
+  <!-- Timer -->
+  <div>
+    <div class="timer-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+    <div class="timer-label"><span id="timer-label">30</span>s</div>
+  </div>
+
+  <div class="panel pie-stage">
+    <div class="round-label" id="round-label">Flag 1 of 10</div>
+    <canvas id="pie-canvas" width="440" height="440"></canvas>
+
+    <!-- Wrong flag flash (shown for 3s on wrong guess) -->
+    <div class="wrong-flag-flash" id="wrong-flag-flash">
+      <canvas id="wrong-flag-canvas" width="200" height="200"></canvas>
+      <div class="wrong-flag-label" id="wrong-flag-label">Not this one!</div>
+    </div>
+
+    <div class="colors-below" id="colors-below"></div>
+    <div class="hint-line" id="hint-line"></div>
+    <div class="guess-hud" id="guess-dots"></div>
+  </div>
+
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+
+  <div style="position:relative">
+    <div class="input-row" id="input-row">
+      <input id="guess-input" type="text" autocomplete="off" spellcheck="false"
+             placeholder="Type a country name…" aria-label="Country name"
+             enterkeyhint="go" autocapitalize="none" autocorrect="off">
+      <button id="guess-btn" type="button">Guess</button>
+    </div>
+    <ul class="autocomplete hidden" id="autocomplete" role="listbox"></ul>
+  </div>
+
+  <div class="skip-row">
+    <button class="skip-btn" id="skip-btn" type="button">Skip this flag →</button>
+  </div>
+</section>
+
+<!-- End -->
+<section id="finish" class="panel end hidden">
+  <h2>Game over!</h2>
+  <div class="big" id="final-score">0</div>
+  <p id="finish-text"></p>
+  <p id="best-text"></p>
+  <div class="missed" id="missed"></div>
+  <!-- Wrong flags summary -->
+  <div id="summary-wrongs-wrap" class="hidden">
+    <div style="font-size:13px;font-weight:800;color:var(--bad);margin-bottom:4px">❌ Flags you missed:</div>
+    <div class="summary-flags" id="summary-flags"></div>
+  </div>
+  <button class="primary" id="retry-btn">Play again →</button>
+  <button id="change-btn" style="width:100%">Change difficulty</button>
+</section>
+
+<footer class="foot">Colour extraction from local flag SVGs · Scores saved on-device · Works offline after first visit.</footer>
+
+</main>
+<script>
+// ── Service Worker (offline support) ────────────────────────────────────────
+const SW_CACHE = 'flag-pie-v1';
+if ('serviceWorker' in navigator) {
+  // Register inline SW via blob (no extra file needed)
+  const swCode = `
+const CACHE = '${SW_CACHE}';
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)));
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    fetch(e.request).then(r => {
+      if (r && r.status === 200) {
+        const clone = r.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+      }
+      return r;
+    }).catch(() => caches.match(e.request))
+  );
+});`;
+  try {
+    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl  = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+  } catch(e) {}
+}
+// Offline indicator
+function updateOnlineStatus() {
+  document.body.classList.toggle('is-offline', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ── Country data ─────────────────────────────────────────────────────────────
+const COUNTRIES = {
+  'af':'Afghanistan','al':'Albania','dz':'Algeria','ad':'Andorra','ao':'Angola',
+  'ag':'Antigua and Barbuda','ar':'Argentina','am':'Armenia','au':'Australia',
+  'at':'Austria','az':'Azerbaijan','bs':'Bahamas','bh':'Bahrain','bd':'Bangladesh',
+  'bb':'Barbados','by':'Belarus','be':'Belgium','bz':'Belize','bj':'Benin',
+  'bt':'Bhutan','bo':'Bolivia','ba':'Bosnia and Herzegovina','bw':'Botswana',
+  'br':'Brazil','bn':'Brunei','bg':'Bulgaria','bf':'Burkina Faso','bi':'Burundi',
+  'cv':'Cabo Verde','kh':'Cambodia','cm':'Cameroon','ca':'Canada',
+  'cf':'Central African Republic','td':'Chad','cl':'Chile','cn':'China',
+  'co':'Colombia','km':'Comoros','cg':'Congo (Republic)','cd':'DR Congo',
+  'cr':'Costa Rica','hr':'Croatia','cu':'Cuba','cy':'Cyprus','cz':'Czechia',
+  'dk':'Denmark','dj':'Djibouti','dm':'Dominica','do':'Dominican Republic',
+  'ec':'Ecuador','eg':'Egypt','sv':'El Salvador','gq':'Equatorial Guinea',
+  'er':'Eritrea','ee':'Estonia','sz':'Eswatini','et':'Ethiopia','fj':'Fiji',
+  'fi':'Finland','fr':'France','ga':'Gabon','gm':'Gambia','ge':'Georgia',
+  'de':'Germany','gh':'Ghana','gr':'Greece','gd':'Grenada','gt':'Guatemala',
+  'gn':'Guinea','gw':'Guinea-Bissau','gy':'Guyana','ht':'Haiti','hn':'Honduras',
+  'hu':'Hungary','is':'Iceland','in':'India','id':'Indonesia','ir':'Iran',
+  'iq':'Iraq','ie':'Ireland','il':'Israel','it':'Italy','ci':'Ivory Coast',
+  'jm':'Jamaica','jp':'Japan','jo':'Jordan','kz':'Kazakhstan','ke':'Kenya',
+  'ki':'Kiribati','xk':'Kosovo','kw':'Kuwait','kg':'Kyrgyzstan','la':'Laos',
+  'lv':'Latvia','lb':'Lebanon','ls':'Lesotho','lr':'Liberia','ly':'Libya',
+  'li':'Liechtenstein','lt':'Lithuania','lu':'Luxembourg','mg':'Madagascar',
+  'mw':'Malawi','my':'Malaysia','mv':'Maldives','ml':'Mali','mt':'Malta',
+  'mh':'Marshall Islands','mr':'Mauritania','mu':'Mauritius','mx':'Mexico',
+  'fm':'Micronesia','md':'Moldova','mc':'Monaco','mn':'Mongolia','me':'Montenegro',
+  'ma':'Morocco','mz':'Mozambique','mm':'Myanmar','na':'Namibia','nr':'Nauru',
+  'np':'Nepal','nl':'Netherlands','nz':'New Zealand','ni':'Nicaragua','ne':'Niger',
+  'ng':'Nigeria','kp':'North Korea','mk':'North Macedonia','no':'Norway',
+  'om':'Oman','pk':'Pakistan','pw':'Palau','pa':'Panama','pg':'Papua New Guinea',
+  'py':'Paraguay','pe':'Peru','ph':'Philippines','pl':'Poland','pt':'Portugal',
+  'qa':'Qatar','ro':'Romania','ru':'Russia','rw':'Rwanda',
+  'kn':'Saint Kitts and Nevis','lc':'Saint Lucia',
+  'vc':'Saint Vincent and the Grenadines','ws':'Samoa','sm':'San Marino',
+  'st':'Sao Tome and Principe','sa':'Saudi Arabia','sn':'Senegal','rs':'Serbia',
+  'sc':'Seychelles','sl':'Sierra Leone','sg':'Singapore','sk':'Slovakia',
+  'si':'Slovenia','sb':'Solomon Islands','so':'Somalia','za':'South Africa',
+  'kr':'South Korea','ss':'South Sudan','es':'Spain','lk':'Sri Lanka',
+  'sd':'Sudan','sr':'Suriname','se':'Sweden','ch':'Switzerland','sy':'Syria',
+  'tw':'Taiwan','tj':'Tajikistan','tz':'Tanzania','th':'Thailand',
+  'tl':'Timor-Leste','tg':'Togo','to':'Tonga','tt':'Trinidad and Tobago',
+  'tn':'Tunisia','tr':'Turkey','tm':'Turkmenistan','tv':'Tuvalu','ug':'Uganda',
+  'ua':'Ukraine','ae':'United Arab Emirates','gb':'United Kingdom',
+  'us':'United States','uy':'Uruguay','uz':'Uzbekistan','vu':'Vanuatu',
+  'va':'Vatican City','ve':'Venezuela','vn':'Vietnam','ye':'Yemen',
+  'zm':'Zambia','zw':'Zimbabwe'
+};
+
+const ORDER = "India|China|United States|Indonesia|Pakistan|Nigeria|Brazil|Bangladesh|Russia|Ethiopia|Mexico|Japan|Egypt|Philippines|DR Congo|Vietnam|Iran|Turkey|Germany|Thailand|United Kingdom|Tanzania|France|South Africa|Italy|Kenya|Myanmar|Colombia|South Korea|Sudan|Uganda|Spain|Algeria|Iraq|Argentina|Afghanistan|Yemen|Canada|Poland|Morocco|Angola|Ukraine|Uzbekistan|Malaysia|Mozambique|Ghana|Peru|Saudi Arabia|Madagascar|Ivory Coast|Nepal|Cameroon|Venezuela|Niger|Australia|North Korea|Syria|Mali|Burkina Faso|Sri Lanka|Malawi|Zambia|Kazakhstan|Chad|Chile|Romania|Somalia|Senegal|Guatemala|Netherlands|Ecuador|Cambodia|Zimbabwe|Guinea|Benin|Rwanda|Burundi|Tunisia|Bolivia|Belgium|Haiti|Cuba|South Sudan|Dominican Republic|Czechia|Greece|Portugal|Jordan|Azerbaijan|Sweden|Honduras|United Arab Emirates|Hungary|Tajikistan|Belarus|Austria|Papua New Guinea|Serbia|Israel|Switzerland|Taiwan|Togo|Sierra Leone|Laos|Paraguay|Bulgaria|Libya|Lebanon|Nicaragua|Kyrgyzstan|El Salvador|Turkmenistan|Singapore|Denmark|Finland|Congo (Republic)|Slovakia|Norway|Oman|Costa Rica|Liberia|Ireland|Central African Republic|New Zealand|Mauritania|Panama|Kuwait|Croatia|Moldova|Georgia|Eritrea|Uruguay|Mongolia|Bosnia and Herzegovina|Armenia|Jamaica|Albania|Qatar|Lithuania|Namibia|Gambia|Botswana|Gabon|Lesotho|North Macedonia|Slovenia|Guinea-Bissau|Latvia|Bahrain|Kosovo|Equatorial Guinea|Trinidad and Tobago|Estonia|Timor-Leste|Mauritius|Cyprus|Eswatini|Djibouti|Fiji|Comoros|Guyana|Bhutan|Solomon Islands|Montenegro|Luxembourg|Suriname|Cabo Verde|Malta|Brunei|Belize|Bahamas|Maldives|Iceland|Vanuatu|Barbados|Sao Tome and Principe|Samoa|Saint Lucia|Kiribati|Grenada|Micronesia|Tonga|Seychelles|Saint Vincent and the Grenadines|Antigua and Barbuda|Andorra|Dominica|Marshall Islands|Saint Kitts and Nevis|Liechtenstein|Monaco|San Marino|Palau|Tuvalu|Nauru|Vatican City".split('|');
+
+const nameToCode = {};
+for (const [code, name] of Object.entries(COUNTRIES)) nameToCode[name] = code;
+
+const allNames   = ORDER.filter(n => nameToCode[n]);
+const easyNames  = allNames.slice(0, 65);
+const mediumNames= allNames.slice(0, 130);
+
+const FLAG_BASE = 'geo-rush-data/flags/';
+const ALL_NAMES_LIST = Object.values(COUNTRIES).sort();
+
+// ── Constants ────────────────────────────────────────────────────────────────
+const MAX_GUESSES = 5;    // tries per pie
+const MAX_HEARTS  = 3;    // lives per game
+const ROUNDS      = 10;   // flags per game
+const TIMER_SEC   = 30;   // seconds per flag
+// 1/3 easy, 1/3 medium, 1/3 hard within the pool for mixed level labels
+// score = base + time bonus
+// base: 100 → 20 depending on guesses used
+// time bonus: up to 30 extra (1 per second left)
+
+// ── State ────────────────────────────────────────────────────────────────────
+let diff = 'easy';
+let score, streak, maxStreak, roundIdx, missedList, heartsLeft;
+let currentCode, currentName, guessesLeft, guessedWrong;
+let pieColors = [];
+let timerInterval = null, timerSecondsLeft = TIMER_SEC;
+// Track wrong guesses with their pie colors for summary
+let wrongFlagData = []; // [{name, code, colors}]
+let wrongFlagTimeout = null;
+
+// ── DOM ──────────────────────────────────────────────────────────────────────
+const $ = s => document.querySelector(s);
+const setupEl = $('#setup'), gameEl = $('#game'), finishEl = $('#finish');
+const scoreEl = $('#score');
+const roundLabel = $('#round-label');
+const feedbackEl = $('#feedback');
+const hintLine = $('#hint-line');
+const colorsBelow = $('#colors-below');
+const guessDots = $('#guess-dots');
+const guessInput = $('#guess-input');
+const guessBtn = $('#guess-btn');
+const skipBtn = $('#skip-btn');
+const acList = $('#autocomplete');
+const pieCanvas = $('#pie-canvas');
+const ctx = pieCanvas.getContext('2d');
+const wrongFlagFlash = $('#wrong-flag-flash');
+const wrongFlagCanvas = $('#wrong-flag-canvas');
+const wrongFlagCtx = wrongFlagCanvas.getContext('2d');
+const wrongFlagLabel = $('#wrong-flag-label');
+const timerBar = $('#timer-bar');
+const timerLabelEl = $('#timer-label');
+const heartsChip = $('#hearts-chip');
+const levelChip = $('#level-chip');
+const streakChip = $('#streak-chip');
+
+// ── Theme ────────────────────────────────────────────────────────────────────
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#theme-btn').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+  try { localStorage.setItem('bs-theme', t); } catch(e) {}
+}
+let _saved = null;
+try { _saved = localStorage.getItem('bs-theme'); } catch(e) {}
+setTheme(_saved || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+$('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// ── Best scores ──────────────────────────────────────────────────────────────
+function bestKey(d) { return 'fp2-best-' + d; }
+function getBest(d) { try { return +localStorage.getItem(bestKey(d)) || 0; } catch(e) { return 0; } }
+function saveBest(d, v) { try { localStorage.setItem(bestKey(d), v); } catch(e) {} }
+function updateBestDisplay() {
+  $('#best-easy').textContent = getBest('easy');
+  $('#best-med').textContent  = getBest('medium');
+  $('#best-hard').textContent = getBest('hard');
+}
+updateBestDisplay();
+
+// ── Difficulty ───────────────────────────────────────────────────────────────
+$('#diffs').addEventListener('click', e => {
+  const btn = e.target.closest('[data-diff]');
+  if (!btn) return;
+  diff = btn.dataset.diff;
+  document.querySelectorAll('#diffs button').forEach(b => b.classList.toggle('chosen', b === btn));
+});
+
+function poolForDiff() {
+  if (diff === 'easy') return easyNames;
+  if (diff === 'medium') return mediumNames;
+  return allNames;
+}
+
+// ── Sections ─────────────────────────────────────────────────────────────────
+function showSection(which) {
+  setupEl.classList.toggle('hidden', which !== 'setup');
+  gameEl.classList.toggle('hidden', which !== 'game');
+  finishEl.classList.toggle('hidden', which !== 'finish');
+  if (which === 'game') {
+    // Auto-focus input (helps on desktop, phone gets native keyboard)
+    setTimeout(() => { guessInput.focus(); }, 80);
+  }
+}
+
+$('#play-btn').onclick = startGame;
+$('#retry-btn').onclick = startGame;
+$('#change-btn').onclick = () => { showSection('setup'); updateBestDisplay(); };
+
+// ── Game flow ─────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let roundQueue = [];
+
+function startGame() {
+  score = 0; streak = 0; maxStreak = 0; roundIdx = 0;
+  missedList = []; wrongFlagData = [];
+  heartsLeft = MAX_HEARTS;
+  roundQueue = shuffle(poolForDiff()).slice(0, ROUNDS);
+  updateArcadeHUD();
+  showSection('game');
+  nextRound();
+}
+
+// Label a round as easy/medium/hard within the queue (1/3 each)
+function roundDiffLabel(idx) {
+  const third = Math.ceil(ROUNDS / 3);
+  if (idx < third)       return '🟢 EASY';
+  if (idx < third * 2)   return '🟡 MED';
+  return '🔴 HARD';
+}
+
+function nextRound() {
+  stopTimer();
+  hideWrongFlagFlash();
+  if (roundIdx >= ROUNDS || heartsLeft <= 0) { endGame(); return; }
+
+  currentName = roundQueue[roundIdx];
+  currentCode = nameToCode[currentName];
+  guessesLeft = MAX_GUESSES;
+  guessedWrong = [];
+  roundIdx++;
+
+  const diffLabel = roundDiffLabel(roundIdx - 1);
+  levelChip.textContent = `${diffLabel} · ${diff.toUpperCase()} · FLAG ${roundIdx}/${ROUNDS}`;
+  roundLabel.textContent = `Flag ${roundIdx} of ${ROUNDS}`;
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  hintLine.textContent = '';
+  colorsBelow.textContent = '';
+  guessInput.value = '';
+  guessInput.disabled = false;
+  guessBtn.disabled = false;
+  skipBtn.disabled = false;
+  hideAC();
+  renderDots();
+  updateArcadeHUD();
+
+  loadAndDrawPie(currentCode, () => {
+    startTimer();
+    guessInput.focus();
+  });
+}
+
+// ── Timer ────────────────────────────────────────────────────────────────────
+function startTimer() {
+  timerSecondsLeft = TIMER_SEC;
+  renderTimerBar();
+  timerInterval = setInterval(() => {
+    timerSecondsLeft--;
+    renderTimerBar();
+    if (timerSecondsLeft <= 0) {
+      stopTimer();
+      onTimerExpired();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function renderTimerBar() {
+  const pct = (timerSecondsLeft / TIMER_SEC) * 100;
+  timerBar.style.width = pct + '%';
+  timerBar.className = 'timer-bar' +
+    (timerSecondsLeft <= 10 ? ' danger' : timerSecondsLeft <= 20 ? ' warn' : '');
+  timerLabelEl.textContent = timerSecondsLeft;
+  timerLabelEl.parentElement.className = 'timer-label' + (timerSecondsLeft <= 5 ? ' timer-pulse' : '');
+}
+
+function onTimerExpired() {
+  feedbackEl.textContent = `⏱️ Time's up! It was ${currentName}.`;
+  feedbackEl.className = 'feedback bad';
+  hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
+  missedList.push(currentName);
+  wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
+  streak = 0;
+  heartsLeft = Math.max(0, heartsLeft - 1);
+  lockInput();
+  updateArcadeHUD();
+  if (heartsLeft <= 0) {
+    setTimeout(endGame, 2000);
+  } else {
+    setTimeout(nextRound, 2200);
+  }
+}
+
+// ── Colour extraction ────────────────────────────────────────────────────────
+const OFF_SIZE = 160;
+const offCanvas = document.createElement('canvas');
+offCanvas.width = OFF_SIZE; offCanvas.height = OFF_SIZE;
+const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function colorDist(a, b) {
+  return Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2);
+}
+function kMeansColors(pixels, k, iters = 12) {
+  if (pixels.length === 0) return [];
+  const centroids = [pixels[Math.floor(Math.random() * pixels.length)]];
+  while (centroids.length < k) {
+    let best = null, bestD = -1;
+    const sample = pixels.length > 1000 ? pixels.filter((_, i) => i % Math.floor(pixels.length / 500) === 0) : pixels;
+    for (const p of sample) {
+      const d = Math.min(...centroids.map(c => colorDist(p, c)));
+      if (d > bestD) { bestD = d; best = p; }
+    }
+    if (best) centroids.push(best);
+    else break;
+  }
+  let clusters = Array.from({ length: k }, () => []);
+  for (let iter = 0; iter < iters; iter++) {
+    clusters = Array.from({ length: centroids.length }, () => []);
+    for (const p of pixels) {
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < centroids.length; i++) {
+        const d = colorDist(p, centroids[i]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      clusters[best].push(p);
+    }
+    for (let i = 0; i < centroids.length; i++) {
+      if (clusters[i].length === 0) continue;
+      const avg = [0, 0, 0];
+      for (const p of clusters[i]) { avg[0] += p[0]; avg[1] += p[1]; avg[2] += p[2]; }
+      centroids[i] = avg.map(v => Math.round(v / clusters[i].length));
+    }
+  }
+  const result = [];
+  for (let i = 0; i < centroids.length; i++) {
+    if (clusters[i].length === 0) continue;
+    const hex = rgbToHex(...centroids[i]);
+    const dup = result.find(r => colorDist(centroids[i], r.rgb) < 30);
+    if (dup) { dup.count += clusters[i].length; }
+    else      { result.push({ rgb: centroids[i], hex, count: clusters[i].length }); }
+  }
+  return result;
+}
+
+function extractColorsFromSvgText(svgText, callback) {
+  const blob = new Blob([svgText], { type: 'image/svg+xml' });
+  const url  = URL.createObjectURL(blob);
+  const img  = new Image();
+  img.onload = () => {
+    offCtx.clearRect(0, 0, OFF_SIZE, OFF_SIZE);
+    offCtx.fillStyle = '#ffffff';
+    offCtx.fillRect(0, 0, OFF_SIZE, OFF_SIZE);
+    offCtx.drawImage(img, 0, 0, OFF_SIZE, OFF_SIZE);
+    URL.revokeObjectURL(url);
+    let data;
+    try { data = offCtx.getImageData(0, 0, OFF_SIZE, OFF_SIZE).data; }
+    catch(e) { callback(null); return; }
+    const pixels = [];
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i+3] < 128) continue;
+      pixels.push([data[i], data[i+1], data[i+2]]);
+    }
+    if (pixels.length === 0) { callback(null); return; }
+    const clusters = kMeansColors(pixels, 8, 15);
+    const total = clusters.reduce((s, c) => s + c.count, 0);
+    let sorted = clusters.map(c => ({ ...c, pct: c.count / total })).filter(c => c.pct >= 0.01).sort((a, b) => b.pct - a.pct);
+    const sumPct = sorted.reduce((s, c) => s + c.pct, 0);
+    sorted = sorted.map(c => ({ ...c, pct: c.pct / sumPct }));
+    callback(sorted);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); callback(null); };
+  img.src = url;
+}
+
+// Cache SVG texts for performance & offline
+const svgCache = {};
+
+function loadAndDrawPie(code, onReady) {
+  ctx.clearRect(0, 0, 440, 440);
+  const muteColor = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
+  ctx.fillStyle = muteColor;
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Loading…', 220, 220);
+
+  function processText(svgText) {
+    extractColorsFromSvgText(svgText, colors => {
+      if (!colors) { drawErrorPie(); if (onReady) onReady(); return; }
+      pieColors = colors;
+      drawPie(pieColors, ctx, 440);
+      renderColorsBelow(pieColors);
+      updateHintLine();
+      if (onReady) onReady();
+    });
+  }
+
+  if (svgCache[code]) { processText(svgCache[code]); return; }
+
+  fetch(FLAG_BASE + code + '.svg')
+    .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
+    .then(svgText => { svgCache[code] = svgText; processText(svgText); })
+    .catch(() => { drawErrorPie(); if (onReady) onReady(); });
+}
+
+function drawPie(colors, targetCtx, size) {
+  const cx = size/2, cy = size/2, r = size/2 - size*0.045;
+  targetCtx.clearRect(0, 0, size, size);
+  if (colors.length === 0) { drawErrorPie(); return; }
+  let startAngle = -Math.PI / 2;
+  for (const c of colors) {
+    const sliceAngle = c.pct * Math.PI * 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx, cy);
+    targetCtx.arc(cx, cy, r, startAngle, startAngle + sliceAngle);
+    targetCtx.closePath();
+    targetCtx.fillStyle = c.hex;
+    targetCtx.fill();
+    targetCtx.strokeStyle = 'rgba(0,0,0,0.08)';
+    targetCtx.lineWidth = 1;
+    targetCtx.stroke();
+    startAngle += sliceAngle;
+  }
+  // donut hole
+  const holeR = size * 0.14;
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, holeR, 0, Math.PI * 2);
+  targetCtx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#fff';
+  targetCtx.fill();
+}
+
+function drawErrorPie() {
+  ctx.clearRect(0, 0, 440, 440);
+  ctx.beginPath();
+  ctx.arc(220, 220, 210, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#ccc';
+  ctx.fill();
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim() || '#888';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Flag unavailable', 220, 220);
+}
+
+function renderColorsBelow(colors) {
+  const tiny = colors.filter(c => c.pct < 0.01);
+  colorsBelow.textContent = tiny.length ? `Colours below 1%: ${tiny.map(c => c.hex).join(', ')}` : '';
+}
+
+// ── Hint line ─────────────────────────────────────────────────────────────────
+function updateHintLine() {
+  const usedGuesses = MAX_GUESSES - guessesLeft;
+  if (usedGuesses === 0) {
+    hintLine.innerHTML = '<b>Take your first guess.</b>';
+  } else if (guessesLeft > 0) {
+    hintLine.innerHTML = `Guesses left: <b>${guessesLeft}</b>`;
+  } else {
+    hintLine.innerHTML = `The answer was <b>${currentName}</b>`;
+  }
+}
+
+// ── Dots ──────────────────────────────────────────────────────────────────────
+function renderDots() {
+  guessDots.innerHTML = '';
+  for (let i = 0; i < MAX_GUESSES; i++) {
+    const d = document.createElement('div');
+    d.className = 'guess-dot';
+    if (i < guessedWrong.length) {
+      d.classList.add('used-bad');
+      d.title = guessedWrong[i];
+    }
+    guessDots.appendChild(d);
+  }
+}
+
+// ── Arcade HUD ────────────────────────────────────────────────────────────────
+function updateArcadeHUD() {
+  scoreEl.textContent = score;
+  streakChip.textContent = streak + ' 🔥';
+  heartsChip.textContent = '♥'.repeat(heartsLeft) + '♡'.repeat(MAX_HEARTS - heartsLeft);
+}
+
+// ── Wrong flag flash ──────────────────────────────────────────────────────────
+function showWrongFlagFlash(name, colors) {
+  if (wrongFlagTimeout) { clearTimeout(wrongFlagTimeout); wrongFlagTimeout = null; }
+  drawPie(colors, wrongFlagCtx, 200);
+  wrongFlagLabel.textContent = `✗ Not ${name}`;
+  wrongFlagFlash.classList.add('show');
+  wrongFlagTimeout = setTimeout(hideWrongFlagFlash, 3000);
+}
+
+function hideWrongFlagFlash() {
+  wrongFlagFlash.classList.remove('show');
+  if (wrongFlagTimeout) { clearTimeout(wrongFlagTimeout); wrongFlagTimeout = null; }
+}
+
+// ── Autocomplete ──────────────────────────────────────────────────────────────
+let acActive = -1;
+
+guessInput.addEventListener('input', () => {
+  const q = guessInput.value.trim().toLowerCase();
+  if (q.length < 1) { hideAC(); return; }
+  const matches = ALL_NAMES_LIST.filter(n => n.toLowerCase().startsWith(q)).slice(0, 8);
+  if (matches.length === 0) { hideAC(); return; }
+  acList.innerHTML = '';
+  acActive = -1;
+  matches.forEach((name) => {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+    const esc = name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const matchLen = q.length;
+    li.innerHTML = `<b>${esc.slice(0, matchLen)}</b>${esc.slice(matchLen)}`;
+    li.addEventListener('mousedown', e => {
+      e.preventDefault();
+      guessInput.value = name;
+      hideAC();
+      submitGuess();
+    });
+    acList.appendChild(li);
+  });
+  acList.classList.remove('hidden');
+});
+
+guessInput.addEventListener('keydown', e => {
+  const items = acList.querySelectorAll('li');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    acActive = Math.min(acActive + 1, items.length - 1);
+    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
+    if (items[acActive]) guessInput.value = items[acActive].textContent;
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    acActive = Math.max(acActive - 1, -1);
+    items.forEach((li, i) => li.classList.toggle('active', i === acActive));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    hideAC();
+    submitGuess();
+  } else if (e.key === 'Escape') {
+    hideAC();
+  }
+});
+
+guessInput.addEventListener('blur', () => { setTimeout(hideAC, 150); });
+// Re-focus input when clicking elsewhere in the game section
+gameEl.addEventListener('click', e => {
+  if (!e.target.closest('button') && !e.target.closest('li') && !guessInput.disabled) {
+    guessInput.focus();
+  }
+});
+
+function hideAC() { acList.classList.add('hidden'); acList.innerHTML = ''; acActive = -1; }
+
+guessBtn.onclick = () => { hideAC(); submitGuess(); };
+
+// ── Submit guess ──────────────────────────────────────────────────────────────
+function submitGuess() {
+  const raw = guessInput.value.trim();
+  if (!raw) { guessInput.focus(); return; }
+  const matched = ALL_NAMES_LIST.find(n => n.toLowerCase() === raw.toLowerCase());
+  if (!matched) {
+    feedbackEl.textContent = `"${raw}" isn't a country — try autocomplete.`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+    return;
+  }
+  if (guessedWrong.includes(matched)) {
+    feedbackEl.textContent = `Already guessed ${matched}.`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+    guessInput.value = '';
+    guessInput.focus();
+    return;
+  }
+  if (matched === currentName) {
+    // Correct!
+    stopTimer();
+    const timeBonus = timerSecondsLeft; // 1pt per second left
+    const basePoints = Math.max(10, 20 * guessesLeft);
+    const pts = basePoints + timeBonus;
+    score += pts;
+    streak++;
+    if (streak > maxStreak) maxStreak = streak;
+    feedbackEl.textContent = `✓ ${currentName}! +${basePoints} +⏱️${timeBonus} = +${pts}`;
+    feedbackEl.className = 'feedback good';
+    hintLine.innerHTML = `<b style="color:var(--ok)">${currentName} 🎉</b>`;
+    lockInput();
+    updateArcadeHUD();
+    renderDots();
+    const dots = guessDots.querySelectorAll('.guess-dot');
+    const idx = MAX_GUESSES - guessesLeft;
+    if (dots[idx]) dots[idx].classList.add('used-ok');
+    setTimeout(nextRound, 1600);
+  } else {
+    // Wrong
+    const wrongName = matched;
+    const wrongCode = nameToCode[wrongName];
+    guessedWrong.push(matched);
+    guessesLeft--;
+    feedbackEl.textContent = `✗ Not ${matched}`;
+    feedbackEl.className = 'feedback bad';
+    shakeInput();
+
+    // Fill dot red
+    const dots = guessDots.querySelectorAll('.guess-dot');
+    const idx = guessedWrong.length - 1;
+    if (dots[idx]) { dots[idx].classList.add('used-bad'); dots[idx].title = matched; }
+
+    // Show wrong flag pie for 3 seconds
+    fetchColorsForCode(wrongCode, wrongColors => {
+      if (wrongColors) showWrongFlagFlash(wrongName, wrongColors);
+    });
+
+    if (guessesLeft === 0) {
+      stopTimer();
+      feedbackEl.textContent = `✗ Out of guesses! It was ${currentName}.`;
+      hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
+      missedList.push(currentName);
+      wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
+      streak = 0;
+      heartsLeft = Math.max(0, heartsLeft - 1);
+      lockInput();
+      updateArcadeHUD();
+      if (heartsLeft <= 0) {
+        setTimeout(endGame, 2500);
+      } else {
+        setTimeout(nextRound, 2500);
+      }
+    } else {
+      updateHintLine();
+      updateArcadeHUD();
+    }
+    guessInput.value = '';
+    guessInput.focus();
+  }
+}
+
+// Fetch colors for a wrong flag without touching the main pie canvas
+function fetchColorsForCode(code, callback) {
+  if (svgCache[code]) {
+    extractColorsFromSvgText(svgCache[code], callback);
+    return;
+  }
+  fetch(FLAG_BASE + code + '.svg')
+    .then(r => r.text())
+    .then(svgText => { svgCache[code] = svgText; extractColorsFromSvgText(svgText, callback); })
+    .catch(() => callback(null));
+}
+
+function shakeInput() {
+  const row = $('#input-row');
+  row.classList.remove('shake');
+  void row.offsetWidth;
+  row.classList.add('shake');
+}
+
+function lockInput() {
+  guessInput.disabled = true;
+  guessBtn.disabled = true;
+  skipBtn.disabled = true;
+}
+
+// ── Skip ──────────────────────────────────────────────────────────────────────
+skipBtn.onclick = () => {
+  stopTimer();
+  feedbackEl.textContent = `Skipped — it was ${currentName}.`;
+  feedbackEl.className = 'feedback bad';
+  hintLine.innerHTML = `Answer: <b>${currentName}</b>`;
+  missedList.push(currentName);
+  wrongFlagData.push({ name: currentName, code: currentCode, colors: [...pieColors] });
+  streak = 0;
+  heartsLeft = Math.max(0, heartsLeft - 1);
+  lockInput();
+  updateArcadeHUD();
+  if (heartsLeft <= 0) {
+    setTimeout(endGame, 2000);
+  } else {
+    setTimeout(nextRound, 2000);
+  }
+};
+
+// ── End game ──────────────────────────────────────────────────────────────────
+function endGame() {
+  stopTimer();
+  hideWrongFlagFlash();
+  const best = getBest(diff);
+  const isNew = score > best;
+  if (isNew) saveBest(diff, score);
+  updateBestDisplay();
+
+  $('#final-score').textContent = score;
+  const reason = heartsLeft <= 0 ? '💔 Out of hearts!' : '🏁 All flags done!';
+  $('#finish-text').textContent = `${reason} Best streak: ${maxStreak} 🔥`;
+  $('#best-text').textContent = isNew ? `🏆 New best for ${diff}! (${score})` : `Best: ${best} · This game: ${score}`;
+
+  const missedEl = $('#missed');
+  missedEl.innerHTML = missedList.length
+    ? missedList.map(n => `<span>${n}</span>`).join('')
+    : '<span style="color:var(--ok)">No misses — perfect round! 🎉</span>';
+
+  // Wrong flag summary with pie previews
+  const summaryWrap = $('#summary-wrongs-wrap');
+  const summaryFlags = $('#summary-flags');
+  summaryFlags.innerHTML = '';
+  if (wrongFlagData.length > 0) {
+    summaryWrap.classList.remove('hidden');
+    wrongFlagData.forEach(({ name, colors }) => {
+      const item = document.createElement('div');
+      item.className = 'summary-flag-item';
+      const c = document.createElement('canvas');
+      c.width = 104; c.height = 104;
+      const sCtx = c.getContext('2d');
+      drawPie(colors, sCtx, 104);
+      const lbl = document.createElement('div');
+      lbl.textContent = name;
+      item.appendChild(c);
+      item.appendChild(lbl);
+      summaryFlags.appendChild(item);
+    });
+  } else {
+    summaryWrap.classList.add('hidden');
+  }
+
+  showSection('finish');
+}
+</script>
+</body></html>
