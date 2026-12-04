@@ -324,16 +324,12 @@
         beginGame({ isHost: false, oppName: p.hostNick, queue: p.queue });
       } else if (!G) {
         return;
-      } else if (p.t === 'guess' && p.r === G.round) {
-        G.oppCorrect = p.correct;
-        G.oppAnswered = true;
-        if (p.correct && !G.myAnswered) {
-          // opp got it first — lock me out
-          G.myAnswered = true;
-          lockInput();
-          setFb(`🟠 ${esc(G.oppName)} got it first!`, true);
-        }
-        checkRoundEnd();
+      } else if (p.t === 'won' && p.r === G.round) {
+        // Opponent got it first
+        endRound({ winner: 'opp' });
+      } else if (p.t === 'timeout' && p.r === G.round) {
+        // Host says time is up
+        endRound({ winner: 'none' });
       } else if (p.t === 'leave') {
         forfeitWin();
       } else if (p.t === 'rematch') {
@@ -396,7 +392,6 @@
     if (!G) return;
     clearInterval(G.timerIv);
     Object.assign(G, {
-      myAnswered: false, oppAnswered: false, oppCorrect: false,
       busy: false, timerLeft: ROUND_SEC
     });
 
@@ -474,75 +469,87 @@
 
   // ── guess ────────────────────────────────────────────────────────────────────
   function submitGuess() {
-    if (!G || G.myAnswered || G.busy) return;
+    if (!G || G.busy) return;
     const raw = ($('#fp-inp')?.value || '').trim();
     if (!raw) { $('#fp-inp')?.focus(); return; }
     const matched = names().find(n => n.toLowerCase() === raw.toLowerCase());
     if (!matched) { setFb(`"${raw}" isn't a country.`, true); shake(); return; }
 
-    const correct = matched === G.country;
-    G.myAnswered = true;
-    lockInput();
-
-    if (correct) {
+    if (matched === G.country) {
+      // I got it first — broadcast win and end round for everyone
       G.myScore++;
-      setFb(`✓ ${G.country}! +1`, false);
+      ch?.send({ type: 'broadcast', event: 'fp', payload: { t: 'won', r: G.round } });
+      endRound({ winner: 'me' });
     } else {
-      setFb(`✗ Not ${matched} — it's ${G.country}`, true);
+      // Wrong guess — just show feedback, keep typing
+      setFb(`✗ Not ${matched}`, true);
+      shake();
+      $('#fp-inp').value = '';
+      $('#fp-inp').focus();
     }
-
-    if (ch) ch.send({ type: 'broadcast', event: 'fp', payload: { t: 'guess', r: G.round, correct } });
-    checkRoundEnd();
   }
 
-  function checkRoundEnd() {
-    if (!G) return;
-    // End round if both answered, or if opponent already answered correctly
-    if (G.myAnswered && G.oppAnswered) {
-      scheduleNextRound();
+  // winner: 'me' | 'opp' | 'none'
+  function endRound({ winner }) {
+    if (!G || G.busy) return;
+    G.busy = true;
+    clearInterval(G.timerIv);
+    lockInput();
+    hideAC();
+
+    if (winner === 'me') {
+      setFb(`✓ ${G.country}! +1 🏆`, false);
+    } else if (winner === 'opp') {
+      setFb(`🟠 ${G.oppName} got it first! Answer: ${G.country}`, true);
+      G.oppScore++;
+    } else {
+      setFb(`⏱ Time's up! It was ${G.country}`, true);
     }
-    // If I haven't answered yet but opp was correct, submitGuess already locked me out above via broadcast handler
+
+    renderScores();
+    // Countdown 3..2..1.. then next round
+    showCountdown(BETWEEN_SEC, () => {
+      G.round++;
+      if (G.round >= ROUNDS) finishGame(); else startRound();
+    });
   }
 
   function onTimeout() {
     if (!G || G.busy) return;
-    G.myAnswered = true; G.oppAnswered = true; G.busy = true;
-    lockInput();
-    setFb(`⏱ Time's up! It was ${G.country}.`, true);
-    if (ch) ch.send({ type: 'broadcast', event: 'fp', payload: { t: 'guess', r: G.round, correct: false } });
-    if (G.oppCorrect) G.oppScore++;
-    scheduleNextRound();
+    // Host is authoritative — broadcasts timeout to sync both clocks
+    if (G.isHost) {
+      ch?.send({ type: 'broadcast', event: 'fp', payload: { t: 'timeout', r: G.round } });
+    }
+    endRound({ winner: 'none' });
   }
 
-  function scheduleNextRound() {
-    if (!G || G.busy) return;
-    G.busy = true;
-    clearInterval(G.timerIv);
-    if (G.oppCorrect && G.myAnswered) G.oppScore = G.oppScore; // already incremented on correct guess
-    setTimeout(showBetween, 600);
-  }
-
-  function showBetween() {
-    if (!G) return;
-    const isLast = G.round >= ROUNDS - 1;
+  function showCountdown(secs, onDone) {
     const bc = $('#fp-bc'); if (!bc) return;
-    bc.innerHTML = `
-      <div style="font-size:30px;font-weight:800">Round ${G.round+1}</div>
-      <div style="color:var(--mute,#7a7364);font-size:14px">It was <b>${esc(G.country)}</b></div>
-      <div style="display:flex;gap:20px;justify-content:center;margin:8px 0">
-        <div><div style="font-size:26px;font-weight:800;color:#3b82f6">${G.myScore}</div><div style="font-size:12px;color:#7a7364">🔵 ${esc(nick)}</div></div>
-        <div><div style="font-size:26px;font-weight:800;color:#f97316">${G.oppScore}</div><div style="font-size:12px;color:#7a7364">🟠 ${esc(G.oppName)}</div></div>
-      </div>
-      <div style="color:var(--mute,#7a7364);font-size:13px">${isLast ? 'Last round — final scores coming!' : `Next round in ${BETWEEN_SEC}s…`}</div>`;
+    const isLast = G.round >= ROUNDS - 1;
+    function render(n) {
+      bc.innerHTML = `
+        <div style="font-size:30px;font-weight:800">Round ${G.round+1} done</div>
+        <div style="color:var(--mute,#7a7364);font-size:14px">The flag was <b>${esc(G.country)}</b></div>
+        <div style="display:flex;gap:20px;justify-content:center;margin:10px 0">
+          <div><div style="font-size:28px;font-weight:800;color:#3b82f6">${G.myScore}</div><div style="font-size:12px;color:#7a7364">🔵 ${esc(nick)}</div></div>
+          <div><div style="font-size:28px;font-weight:800;color:#f97316">${G.oppScore}</div><div style="font-size:12px;color:#7a7364">🟠 ${esc(G.oppName)}</div></div>
+        </div>
+        <div style="font-size:${n > 0 ? 44 : 22}px;font-weight:800;color:var(--logic,#3b5bff)">${n > 0 ? n : (isLast ? 'Final!' : '🚀')}</div>`;
+    }
+    render(secs);
     $('#fp-between').classList.add('on');
-    setTimeout(() => {
-      hideBetween();
-      G.round++;
-      if (G.round >= ROUNDS) finishGame(); else startRound();
-    }, BETWEEN_SEC * 1000);
+    let t = secs;
+    const iv = setInterval(() => {
+      t--;
+      if (t <= 0) {
+        clearInterval(iv);
+        render(0);
+        setTimeout(() => { $('#fp-between')?.classList.remove('on'); onDone(); }, 400);
+      } else {
+        render(t);
+      }
+    }, 1000);
   }
-
-  function hideBetween() { $('#fp-between')?.classList.remove('on'); }
 
   // ── finish ───────────────────────────────────────────────────────────────────
   function finishGame() {
