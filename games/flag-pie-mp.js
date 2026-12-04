@@ -97,6 +97,7 @@
   let myGuesses = [];    // local guesses this round (max 5)
   let roundDone = false; // am I done guessing this round?
   let betweenIv = null;
+  let pendingScore = 0;  // points earned this round (shown live, confirmed at reveal)
 
   let menuEl = null, ovEl = null;
   let pendingRoom = new URLSearchParams(location.search).get('room');
@@ -423,10 +424,10 @@
       await writeState({ ...st, phase: 'done' });
       return;
     }
-    // Reset all players for new round
+    // Reset all players for new round (preserve score and missed list)
     const players = {};
     for (const [uid, p] of Object.entries(st.players)) {
-      players[uid] = { ...p, guesses: [], done: false };
+      players[uid] = { ...p, guesses: [], done: false, pendingScore: 0, missed: p.missed || [] };
     }
     const newSt = {
       ...st,
@@ -469,14 +470,23 @@
     const newGuesses = [...me.guesses, { guess: matched, correct }];
     const done = correct || newGuesses.length >= MAX_GUESSES;
 
-    // Write my guess to DB
+    // Compute points for a correct guess (same formula as solo mode)
+    if (correct) {
+      const guessesLeft = MAX_GUESSES - newGuesses.length + 1; // how many guesses remained
+      const elapsed = (Date.now() - st.roundStart) / 1000;
+      const timeBonus = Math.max(0, Math.round(ROUND_SEC - elapsed));
+      const basePoints = Math.max(10, 20 * guessesLeft);
+      pendingScore = basePoints + timeBonus;
+    }
+
+    // Write my guess to DB (include pendingScore so host can apply it at reveal)
     const newPlayers = {
       ...st.players,
-      [myUid]: { ...me, guesses: newGuesses, done }
+      [myUid]: { ...me, guesses: newGuesses, done, pendingScore: correct ? pendingScore : 0 }
     };
 
     if (correct) {
-      setFb(`✓ ${matched}! 🏆`, false);
+      setFb(`✓ ${matched}! +${pendingScore} pts 🏆`, false);
     } else {
       setFb(`✗ Not ${matched}`, true);
       shake();
@@ -531,15 +541,20 @@
   async function revealRound(st, reason) {
     if (!isHost) return;
     const answer = st.queue[st.round];
-    // Compute scores: +1 to first correct guesser
+    // Compute scores using each player's pendingScore (basePoints + timeBonus)
     const players = { ...st.players };
     let winnerUid = null;
-    // Find who got it correct (if any)
     for (const [uid, p] of Object.entries(players)) {
       if (p.guesses.some(g => g.correct)) {
-        winnerUid = uid;
-        players[uid] = { ...p, score: p.score + 1 };
-        break;
+        if (!winnerUid) winnerUid = uid; // first correct guesser wins the round
+        const pts = p.pendingScore || 1; // fall back to 1 if missing
+        players[uid] = { ...p, score: p.score + pts, pendingScore: 0 };
+      } else {
+        // Track missed flags: store country name + colors for summary
+        const missedName = answer;
+        const missed = [...(p.missed || [])];
+        if (!missed.includes(missedName)) missed.push(missedName);
+        players[uid] = { ...p, missed, pendingScore: 0 };
       }
     }
     const newSt = {
@@ -585,6 +600,9 @@
     // Sync local guesses from server
     myGuesses = me?.guesses || [];
     roundDone = me?.done || false;
+
+    // Reset pending score when entering a fresh round (no correct guess yet)
+    if (!myGuesses.some(g => g.correct)) pendingScore = 0;
 
     // Render round label
     $('#fp-round-lbl').textContent = `ROUND ${roundIdx+1}/${ROUNDS}`;
@@ -719,6 +737,12 @@
     }
 
     const rc = $('#fp-rc'); if (!rc) return;
+
+    // Collect all missed flags (union across both players)
+    const allMissed = [...new Set(
+      Object.values(st.players).flatMap(p => p.missed || [])
+    )];
+
     rc.innerHTML = `
       <div style="font-size:38px;font-weight:800">${win>0?'🏆 Victory!':win<0?'😔 Defeat':'🤝 Draw'}</div>
       <div style="display:flex;flex-direction:column;gap:6px">
@@ -731,9 +755,40 @@
           <span style="font-size:22px;font-weight:800;color:var(--logic,#7b93ff)">★ ${oppScore}</span>
         </div>
       </div>
+      ${allMissed.length ? `
+        <div style="font-size:13px;font-weight:800;color:var(--bad,#ff6b80);margin-top:4px">❌ Flags missed this game:</div>
+        <div id="fp-summary-flags" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"></div>
+      ` : `<div style="color:var(--ok,#32d296);font-weight:800">No misses — perfect! 🎉</div>`}
       <button class="btn primary" id="fp-rematch">🔄 Play again</button>
       <button class="btn" id="fp-menu-btn">← Menu</button>`;
     $('#fp-result').classList.add('on');
+
+    // Render missed flag pies + real flag images (same as solo summary)
+    const flagsWrap = $('#fp-summary-flags');
+    if (flagsWrap && allMissed.length) {
+      allMissed.forEach(name => {
+        const code = NTC[name]; if (!code) return;
+        const item = document.createElement('div');
+        item.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--bad,#ff6b80);text-align:center';
+        const c = document.createElement('canvas'); c.width = 96; c.height = 96;
+        c.style.cssText = 'border-radius:50%;border:2px solid var(--bad,#ff6b80);width:48px;height:48px';
+        const img = document.createElement('img'); img.alt = name;
+        img.style.cssText = 'width:52px;height:35px;border-radius:6px;border:2px solid var(--bad,#ff6b80);object-fit:cover';
+        img.onerror = () => img.style.display = 'none';
+        img.src = BASE + code + '.svg';
+        const lbl = document.createElement('div'); lbl.textContent = name;
+        item.append(c, img, lbl);
+        flagsWrap.appendChild(item);
+        // Load pie colors and draw
+        fetchSvg(code, svg => {
+          if (!svg) return;
+          extractColors(svg, colors => {
+            if (!colors) return;
+            drawPie(colors, c.getContext('2d'), 96);
+          });
+        });
+      });
+    }
     $('#fp-menu-btn').onclick = exitGame;
     $('#fp-rematch').onclick = async () => {
       if (!isHost) { renderMenu('Ask the host to start a new game.'); exitGame(); return; }
@@ -741,7 +796,7 @@
       const queue = shuffle(ALL_POOL).slice(0, ROUNDS);
       const players = {};
       for (const [uid, p] of Object.entries(st.players)) {
-        players[uid] = { nick: p.nick, score: 0, guesses: [], done: false };
+        players[uid] = { nick: p.nick, score: 0, guesses: [], done: false, pendingScore: 0, missed: [] };
       }
       await writeState({ ...st, phase: 'lobby', round: 0, queue, roundStart: null, answer: null });
       // Immediately start since both already in room
@@ -779,8 +834,10 @@
     const uids = Object.keys(st.players);
     const oppUid = uids.find(u => u !== myUid);
     const me = st.players[myUid], opp = oppUid ? st.players[oppUid] : null;
+    // Show confirmed score + any points earned this round (pendingScore) live
+    const myDisplay = (me?.score||0) + pendingScore;
     wrap.innerHTML =
-      `<div class="fp-chip me">🔵 ${esc(nick)} ★${me?.score||0}</div>` +
+      `<div class="fp-chip me">🔵 ${esc(nick)} ★${myDisplay}</div>` +
       (opp ? `<div class="fp-chip opp">🟠 ${esc(opp.nick)} ★${opp.score||0}</div>` : '');
   }
 
@@ -852,7 +909,7 @@
   function cleanup() {
     stopDisplayTimer(); clearInterval(betweenIv);
     if (dbSub) { dbSub.unsubscribe(); dbSub = null; }
-    roomId = null; lastState = null; myGuesses = []; roundDone = false; revealedRound = -1;
+    roomId = null; lastState = null; myGuesses = []; roundDone = false; revealedRound = -1; pendingScore = 0;
   }
 
   function exitGame() {
