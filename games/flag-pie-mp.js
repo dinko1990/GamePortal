@@ -19,20 +19,72 @@
   const rnd4 = () => Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
   function shuffle(a) { const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]]} return r; }
 
-  // ── reuse flag-pie page globals ─────────────────────────────────────────────
-  const pool   = () => window.allNames       || [];
-  const ntc    = () => window.nameToCode     || {};
-  const names  = () => window.ALL_NAMES_LIST || [];
-  const BASE   = () => window.FLAG_BASE      || 'geo-rush-data/flags/';
+  // ── self-contained country + flag data ──────────────────────────────────────
+  const BASE = 'geo-rush-data/flags/';
+  const COUNTRIES = {'af':'Afghanistan','al':'Albania','dz':'Algeria','ad':'Andorra','ao':'Angola','ag':'Antigua and Barbuda','ar':'Argentina','am':'Armenia','au':'Australia','at':'Austria','az':'Azerbaijan','bs':'Bahamas','bh':'Bahrain','bd':'Bangladesh','bb':'Barbados','by':'Belarus','be':'Belgium','bz':'Belize','bj':'Benin','bt':'Bhutan','bo':'Bolivia','ba':'Bosnia and Herzegovina','bw':'Botswana','br':'Brazil','bn':'Brunei','bg':'Bulgaria','bf':'Burkina Faso','bi':'Burundi','cv':'Cabo Verde','kh':'Cambodia','cm':'Cameroon','ca':'Canada','cf':'Central African Republic','td':'Chad','cl':'Chile','cn':'China','co':'Colombia','km':'Comoros','cg':'Congo (Republic)','cd':'DR Congo','cr':'Costa Rica','hr':'Croatia','cu':'Cuba','cy':'Cyprus','cz':'Czechia','dk':'Denmark','dj':'Djibouti','dm':'Dominica','do':'Dominican Republic','ec':'Ecuador','eg':'Egypt','sv':'El Salvador','gq':'Equatorial Guinea','er':'Eritrea','ee':'Estonia','sz':'Eswatini','et':'Ethiopia','fj':'Fiji','fi':'Finland','fr':'France','ga':'Gabon','gm':'Gambia','ge':'Georgia','de':'Germany','gh':'Ghana','gr':'Greece','gd':'Grenada','gt':'Guatemala','gn':'Guinea','gw':'Guinea-Bissau','gy':'Guyana','ht':'Haiti','hn':'Honduras','hu':'Hungary','is':'Iceland','in':'India','id':'Indonesia','ir':'Iran','iq':'Iraq','ie':'Ireland','il':'Israel','it':'Italy','ci':'Ivory Coast','jm':'Jamaica','jp':'Japan','jo':'Jordan','kz':'Kazakhstan','ke':'Kenya','ki':'Kiribati','xk':'Kosovo','kw':'Kuwait','kg':'Kyrgyzstan','la':'Laos','lv':'Latvia','lb':'Lebanon','ls':'Lesotho','lr':'Liberia','ly':'Libya','li':'Liechtenstein','lt':'Lithuania','lu':'Luxembourg','mg':'Madagascar','mw':'Malawi','my':'Malaysia','mv':'Maldives','ml':'Mali','mt':'Malta','mh':'Marshall Islands','mr':'Mauritania','mu':'Mauritius','mx':'Mexico','fm':'Micronesia','md':'Moldova','mc':'Monaco','mn':'Mongolia','me':'Montenegro','ma':'Morocco','mz':'Mozambique','mm':'Myanmar','na':'Namibia','nr':'Nauru','np':'Nepal','nl':'Netherlands','nz':'New Zealand','ni':'Nicaragua','ne':'Niger','ng':'Nigeria','kp':'North Korea','mk':'North Macedonia','no':'Norway','om':'Oman','pk':'Pakistan','pw':'Palau','pa':'Panama','pg':'Papua New Guinea','py':'Paraguay','pe':'Peru','ph':'Philippines','pl':'Poland','pt':'Portugal','qa':'Qatar','ro':'Romania','ru':'Russia','rw':'Rwanda','kn':'Saint Kitts and Nevis','lc':'Saint Lucia','vc':'Saint Vincent and the Grenadines','ws':'Samoa','sm':'San Marino','st':'Sao Tome and Principe','sa':'Saudi Arabia','sn':'Senegal','rs':'Serbia','sc':'Seychelles','sl':'Sierra Leone','sg':'Singapore','sk':'Slovakia','si':'Slovenia','sb':'Solomon Islands','so':'Somalia','za':'South Africa','kr':'South Korea','ss':'South Sudan','es':'Spain','lk':'Sri Lanka','sd':'Sudan','sr':'Suriname','se':'Sweden','ch':'Switzerland','sy':'Syria','tw':'Taiwan','tj':'Tajikistan','tz':'Tanzania','th':'Thailand','tl':'Timor-Leste','tg':'Togo','to':'Tonga','tt':'Trinidad and Tobago','tn':'Tunisia','tr':'Turkey','tm':'Turkmenistan','tv':'Tuvalu','ug':'Uganda','ua':'Ukraine','ae':'United Arab Emirates','gb':'United Kingdom','us':'United States','uy':'Uruguay','uz':'Uzbekistan','vu':'Vanuatu','va':'Vatican City','ve':'Venezuela','vn':'Vietnam','ye':'Yemen','zm':'Zambia','zw':'Zimbabwe'};
+  const NTC = {}; for (const [c,n] of Object.entries(COUNTRIES)) NTC[n] = c;
+  const ALL_NAMES = Object.values(COUNTRIES).sort();
+  const ORDER_STR = "India|China|United States|Indonesia|Pakistan|Nigeria|Brazil|Bangladesh|Russia|Ethiopia|Mexico|Japan|Egypt|Philippines|DR Congo|Vietnam|Iran|Turkey|Germany|Thailand|United Kingdom|Tanzania|France|South Africa|Italy|Kenya|Myanmar|Colombia|South Korea|Sudan|Uganda|Spain|Algeria|Iraq|Argentina|Afghanistan|Yemen|Canada|Poland|Morocco|Angola|Ukraine|Uzbekistan|Malaysia|Mozambique|Ghana|Peru|Saudi Arabia|Madagascar|Ivory Coast|Nepal|Cameroon|Venezuela|Niger|Australia|North Korea|Syria|Mali|Burkina Faso|Sri Lanka|Malawi|Zambia|Kazakhstan|Chad|Chile|Romania|Somalia|Senegal|Guatemala|Netherlands|Ecuador|Cambodia|Zimbabwe|Guinea|Benin|Rwanda|Burundi|Tunisia|Bolivia|Belgium|Haiti|Cuba|South Sudan|Dominican Republic|Czechia|Greece|Portugal|Jordan|Azerbaijan|Sweden|Honduras|United Arab Emirates|Hungary|Tajikistan|Belarus|Austria|Papua New Guinea|Serbia|Israel|Switzerland|Taiwan|Togo|Sierra Leone|Laos|Paraguay|Bulgaria|Libya|Lebanon|Nicaragua|Kyrgyzstan|El Salvador|Turkmenistan|Singapore|Denmark|Finland|Congo (Republic)|Slovakia|Norway|Oman|Costa Rica|Liberia|Ireland|Central African Republic|New Zealand|Mauritania|Panama|Kuwait|Croatia|Moldova|Georgia|Eritrea|Uruguay|Mongolia|Bosnia and Herzegovina|Armenia|Jamaica|Albania|Qatar|Lithuania|Namibia|Gambia|Botswana|Gabon|Lesotho|North Macedonia|Slovenia|Guinea-Bissau|Latvia|Bahrain|Kosovo|Equatorial Guinea|Trinidad and Tobago|Estonia|Timor-Leste|Mauritius|Cyprus|Eswatini|Djibouti|Fiji|Comoros|Guyana|Bhutan|Solomon Islands|Montenegro|Luxembourg|Suriname|Cabo Verde|Malta|Brunei|Belize|Bahamas|Maldives|Iceland|Vanuatu|Barbados|Sao Tome and Principe|Samoa|Saint Lucia|Kiribati|Grenada|Micronesia|Tonga|Seychelles|Saint Vincent and the Grenadines|Antigua and Barbuda|Andorra|Dominica|Marshall Islands|Saint Kitts and Nevis|Liechtenstein|Monaco|San Marino|Palau|Tuvalu|Nauru|Vatican City";
+  const ALL_POOL = ORDER_STR.split('|').filter(n => NTC[n]);
+  const pool  = () => ALL_POOL;
+  const ntc   = () => NTC;
+  const names = () => ALL_NAMES;
+
+  // ── own SVG cache + colour extraction (independent of flag-pie globals) ──────
+  const svgCache = {};
+  function fetchSvg(code, cb) {
+    if (svgCache[code]) { cb(svgCache[code]); return; }
+    fetch(BASE + code + '.svg')
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(t => { svgCache[code] = t; cb(t); })
+      .catch(() => cb(null));
+  }
+
+  const offC = document.createElement('canvas'); offC.width = offC.height = 160;
+  const offX = offC.getContext('2d', { willReadFrequently: true });
+
+  function colorDist(a,b){return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2)}
+  function kMeans(pixels,k,iters=12){
+    if(!pixels.length)return[];
+    const c=[pixels[Math.random()*pixels.length|0]];
+    while(c.length<k){let best=null,bd=-1;const s=pixels.length>800?pixels.filter((_,i)=>i%Math.floor(pixels.length/400)===0):pixels;for(const p of s){const d=Math.min(...c.map(x=>colorDist(p,x)));if(d>bd){bd=d;best=p}}if(best)c.push(best);else break}
+    let cl=Array.from({length:k},()=>[]);
+    for(let it=0;it<iters;it++){cl=Array.from({length:c.length},()=>[]);for(const p of pixels){let bi=0,bd=Infinity;for(let i=0;i<c.length;i++){const d=colorDist(p,c[i]);if(d<bd){bd=d;bi=i}}cl[bi].push(p)}for(let i=0;i<c.length;i++){if(!cl[i].length)continue;const avg=[0,0,0];for(const p of cl[i]){avg[0]+=p[0];avg[1]+=p[1];avg[2]+=p[2]}c[i]=avg.map(v=>Math.round(v/cl[i].length))}}
+    const res=[];for(let i=0;i<c.length;i++){if(!cl[i].length)continue;const hex='#'+c[i].map(x=>x.toString(16).padStart(2,'0')).join('');const dup=res.find(r=>colorDist(c[i],r.rgb)<30);if(dup)dup.count+=cl[i].length;else res.push({rgb:c[i],hex,count:cl[i].length})}
+    return res;
+  }
+  function extractColors(svgText, cb) {
+    const blob=new Blob([svgText],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();
+    img.onload=()=>{
+      offX.clearRect(0,0,160,160);offX.fillStyle='#fff';offX.fillRect(0,0,160,160);
+      offX.drawImage(img,0,0,160,160);URL.revokeObjectURL(url);
+      let d;try{d=offX.getImageData(0,0,160,160).data}catch(e){cb(null);return}
+      const pix=[];for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;pix.push([d[i],d[i+1],d[i+2]])}
+      if(!pix.length){cb(null);return}
+      const cl=kMeans(pix,8,15),tot=cl.reduce((s,c)=>s+c.count,0);
+      let sorted=cl.map(c=>({...c,pct:c.count/tot})).filter(c=>c.pct>=0.01).sort((a,b)=>b.pct-a.pct);
+      const sp=sorted.reduce((s,c)=>s+c.pct,0);
+      cb(sorted.map(c=>({...c,pct:c.pct/sp})));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);cb(null)};img.src=url;
+  }
+  function drawPie(colors, ctx, size) {
+    const cx=size/2,cy=size/2,r=size/2-size*0.045;
+    ctx.clearRect(0,0,size,size);
+    if(!colors||!colors.length){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#ccc';ctx.fill();return}
+    let a=-Math.PI/2;
+    for(const c of colors){const sa=c.pct*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+sa);ctx.closePath();ctx.fillStyle=c.hex;ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.lineWidth=1;ctx.stroke();a+=sa}
+    const h=size*0.14;ctx.beginPath();ctx.arc(cx,cy,h,0,Math.PI*2);
+    ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--card')||'#fff';ctx.fill();
+  }
 
   function loadPie(code, canvas) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0,0,440,440);
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mute') || '#888';
-    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Loading…', 220, 220);
-    window.fetchSvg(code, svg => {
-      if (!svg) { window.drawPie([], ctx, 440); return; }
-      window.extractColors(svg, colors => window.drawPie(colors || [], ctx, 440));
+    ctx.fillStyle='#999';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('Loading…',220,220);
+    fetchSvg(code, svg => {
+      if (!svg) { drawPie([], ctx, 440); return; }
+      extractColors(svg, colors => drawPie(colors||[], ctx, 440));
     });
   }
 
