@@ -815,7 +815,13 @@
     const draw = myHp === oppHp;
 
     if (window.Arcade?.save) {
-      Arcade.save('flag-pie', { score: myHp, mode: 'multiplayer', result: iWin?'win':draw?'draw':'loss' });
+      // score = remaining HP; correct = 1 win / 0 loss / -1 draw (fits existing scores table columns)
+      Arcade.save('flag-pie', {
+        score:   myHp,
+        mode:    'multiplayer',
+        correct: iWin ? 1 : draw ? 0 : 0,
+        total:   ROUNDS,
+      });
     }
 
     const rc = $('#fp-rc'); if (!rc) return;
